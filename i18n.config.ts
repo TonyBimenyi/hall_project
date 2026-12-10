@@ -377,7 +377,7 @@ export default {
           nights: 'Nuits',
           pricePerNight: 'Prix / nuit',
           services: 'Services',
-          tax: 'Taxe de séjour (5%)',
+          tax: 'Taxe de séjour incluse (5%)',
           total: 'Total estimé',
           empty: 'Choisissez une chambre et des dates pour voir le total.'
         },
@@ -1013,7 +1013,7 @@ export default {
           nights: 'Nights',
           pricePerNight: 'Price / night',
           services: 'Services',
-          tax: 'Stay tax (5%)',
+          tax: 'Stay tax included (5%)',
           total: 'Estimated total',
           empty: 'Choose a room and dates to see the total.'
         },

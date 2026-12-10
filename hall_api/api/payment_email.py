@@ -101,13 +101,14 @@ def _build_payment_invoice_html(payment, booking, branding):
         addons = Decimal(str(getattr(booking, 'addons_total', 0) or 0))
         q = Decimal('0.01')
         if tva_applies:
-            # TCSTH 5% ADDITIVE on base accommodation (rooms part only)
+            # TCSTH 5% INCLUDED in the room price (rooms part only)
             rate_fallback = Decimal('5.00')
-            mult = Decimal('0.05')
-            base_acc_ht = (ttc - addons).quantize(q)
-            if base_acc_ht < 0:
-                base_acc_ht = Decimal('0.00')
-            tva_amount = (base_acc_ht * mult).quantize(q)
+            divisor = Decimal('1.05')
+            base_acc_ttc = (ttc - addons).quantize(q)
+            if base_acc_ttc < 0:
+                base_acc_ttc = Decimal('0.00')
+            base_acc_ht = (base_acc_ttc / divisor).quantize(q)
+            tva_amount = (base_acc_ttc - base_acc_ht).quantize(q)
             subtotal_ht = (base_acc_ht + addons).quantize(q)
             tva_rate = rate_fallback
         else:
@@ -251,13 +252,14 @@ def _build_payment_invoice_text(payment, booking, branding):
         addons = Decimal(str(getattr(booking, 'addons_total', 0) or 0))
         q = Decimal('0.01')
         if tva_applies:
-            # TCSTH 5% ADDITIVE on base accommodation (rooms part only)
+            # TCSTH 5% INCLUDED in the room price (rooms part only)
             rate_fallback = Decimal('5.00')
-            mult = Decimal('0.05')
-            base_acc_ht = (ttc - addons).quantize(q)
-            if base_acc_ht < 0:
-                base_acc_ht = Decimal('0.00')
-            tva_amount = (base_acc_ht * mult).quantize(q)
+            divisor = Decimal('1.05')
+            base_acc_ttc = (ttc - addons).quantize(q)
+            if base_acc_ttc < 0:
+                base_acc_ttc = Decimal('0.00')
+            base_acc_ht = (base_acc_ttc / divisor).quantize(q)
+            tva_amount = (base_acc_ttc - base_acc_ht).quantize(q)
             subtotal_ht = (base_acc_ht + addons).quantize(q)
             tva_rate = rate_fallback
         else:

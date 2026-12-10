@@ -222,6 +222,19 @@ class BookingRoomNightPricingTests(TestCase):
         base_total, *_ = _compute_booking_totals(self.room, start, end, [], booking_type='room')
         self.assertEqual(str(base_total), '150000.00')
 
+    def test_room_price_includes_tcsth_instead_of_adding_it(self):
+        start = timezone.localdate() + timedelta(days=10)
+        end = start + timedelta(days=1)  # 1 nuit -> 50 000 TTC
+        base_total, addons_total, total, _, subtotal_ht, tva_rate, tva_amount, discount = _compute_booking_totals(
+            self.room, start, end, [], booking_type='room'
+        )
+        self.assertEqual(str(base_total), '50000.00')
+        self.assertEqual(str(total), '50000.00')
+        self.assertEqual(str(subtotal_ht), '47619.05')
+        self.assertEqual(str(tva_rate), '5.00')
+        self.assertEqual(str(tva_amount), '2380.95')
+        self.assertEqual(str(discount), '0.00')
+
     def test_hall_keeps_inclusive_days(self):
         hall = Hall.objects.create(name='Salle Jours', capacity=80, price_per_day='100000.00')
         start = timezone.localdate() + timedelta(days=10)
@@ -270,8 +283,10 @@ class BookingRoomNightApiTests(TestCase):
         response = self._create_room_booking(self.start + timedelta(days=1))
         self.assertEqual(response.status_code, 201, getattr(response, 'data', None))
         booking = Booking.objects.get(id=response.data['id'])
-        # 1 nuit x 50 000 HT + TCSTH 5% (2 500) = 52 500 TTC (et non 2 nuits)
-        self.assertEqual(str(booking.total_price), '52500.00')
+        # 1 nuit x 50 000 TTC (TCSTH 5% deja incluse) = 50 000 TTC (et non 2 nuits)
+        self.assertEqual(str(booking.total_price), '50000.00')
+        self.assertEqual(str(booking.subtotal_ht), '47619.05')
+        self.assertEqual(str(booking.tva_amount), '2380.95')
         self.assertEqual(booking.start_date, self.start)
         self.assertEqual(booking.end_date, self.start + timedelta(days=1))
 
@@ -279,7 +294,7 @@ class BookingRoomNightApiTests(TestCase):
         response = self._create_room_booking(self.start)
         self.assertEqual(response.status_code, 201, getattr(response, 'data', None))
         booking = Booking.objects.get(id=response.data['id'])
-        self.assertEqual(str(booking.total_price), '52500.00')
+        self.assertEqual(str(booking.total_price), '50000.00')
 
 
 class BookingDiscountPricingTests(TestCase):

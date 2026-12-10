@@ -433,18 +433,24 @@ def _index_hall_additional_services(hall: Hall):
 
 
 TCSTH_RATE = Decimal('5.00')
-_TCSTH_MULT = Decimal('0.05')
+_TCSTH_DIVISOR = Decimal('1.05')
 _TCSTH_Q = Decimal('0.01')
 TCSTH_APPLIES_TO = {'room'}
 
 
-def _compute_tcsth_from_base_rooms(base_rooms_ht, *, booking_type='room'):
-    base_rooms_ht = Decimal(str(base_rooms_ht or '0.00'))
+def _compute_tcsth_from_base_rooms(base_rooms_ttc, *, booking_type='room'):
+    """Extrait la TCSTH 5% d'un prix de chambre deja TTC.
+
+    Le prix de la chambre inclut la taxe : on deduit donc la part HT au lieu
+    d'ajouter 5% par-dessus le prix affiche.
+    """
+    base_rooms_ttc = Decimal(str(base_rooms_ttc or '0.00'))
     applies = str(booking_type or '').strip().lower() in TCSTH_APPLIES_TO
-    if (not applies) or base_rooms_ht <= 0:
-        return base_rooms_ht.quantize(_TCSTH_Q), TCSTH_RATE, Decimal('0.00')
-    tcsth = (base_rooms_ht * _TCSTH_MULT).quantize(_TCSTH_Q)
-    return base_rooms_ht.quantize(_TCSTH_Q), TCSTH_RATE, tcsth
+    if (not applies) or base_rooms_ttc <= 0:
+        return base_rooms_ttc.quantize(_TCSTH_Q), TCSTH_RATE, Decimal('0.00')
+    base_rooms_ht = (base_rooms_ttc / _TCSTH_DIVISOR).quantize(_TCSTH_Q)
+    tcsth = (base_rooms_ttc - base_rooms_ht).quantize(_TCSTH_Q)
+    return base_rooms_ht, TCSTH_RATE, tcsth
 
 
 def _compute_addons_total(item: Hall | Room, selected_services):
@@ -622,9 +628,10 @@ def _compute_booking_totals(item: Hall | Room, start_dt: date, end_dt: date, sel
         base_total = Decimal('0.00')
     addons_total, normalized_selected = _compute_addons_total(item, selected_services)
     final_type = str(booking_type or resolved_type or '').strip().lower()
-    tcsth_base, tva_rate, tcsth_amount = _compute_tcsth_from_base_rooms(base_total, booking_type=final_type)
-    gross_ht = (base_total + addons_total).quantize(Decimal('0.01'))
-    gross_total = (gross_ht + tcsth_amount).quantize(Decimal('0.01'))
+    base_total_ht, tva_rate, tcsth_amount = _compute_tcsth_from_base_rooms(base_total, booking_type=final_type)
+    gross_ht = (base_total_ht + addons_total).quantize(Decimal('0.01'))
+    # base_total inclut deja la TCSTH pour les chambres : on ne l'ajoute pas au total.
+    gross_total = (base_total + addons_total).quantize(Decimal('0.01'))
     try:
         discount = Decimal(str(discount_amount or '0.00')).quantize(Decimal('0.01'))
     except Exception:
@@ -1336,9 +1343,10 @@ class BookingViewSet(viewsets.ModelViewSet):
             days = max(1, (end_dt - start_dt).days)
             base_accomodation_ht = (Decimal(days) * sum(Decimal(str(item.price_per_night or '0.00')) for item in selected_rooms)).quantize(Decimal('0.01'))
             addons_total, normalized_selected = _compute_room_addons_total(selected_rooms, selected)
-            _, tva_rate, tva_amount = _compute_tcsth_from_base_rooms(base_accomodation_ht, booking_type='room')
-            gross_ht = (base_accomodation_ht + addons_total).quantize(Decimal('0.01'))
-            gross_total = (gross_ht + tva_amount).quantize(Decimal('0.01'))
+            base_accomodation_net, tva_rate, tva_amount = _compute_tcsth_from_base_rooms(base_accomodation_ht, booking_type='room')
+            gross_ht = (base_accomodation_net + addons_total).quantize(Decimal('0.01'))
+            # Le prix de la chambre inclut deja la TCSTH : le total ne l'ajoute pas.
+            gross_total = (base_accomodation_ht + addons_total).quantize(Decimal('0.01'))
             try:
                 applied_discount = Decimal(str(discount_amount or '0.00')).quantize(Decimal('0.01'))
             except Exception:
@@ -1421,9 +1429,10 @@ class BookingViewSet(viewsets.ModelViewSet):
             days = max(1, (end_dt - start_dt).days)
             base_accomodation_ht = (Decimal(days) * sum(Decimal(str(item.price_per_night or '0.00')) for item in selected_rooms)).quantize(Decimal('0.01'))
             addons_total, normalized_selected = _compute_room_addons_total(selected_rooms, selected)
-            _, tva_rate, tva_amount = _compute_tcsth_from_base_rooms(base_accomodation_ht, booking_type='room')
-            gross_ht = (base_accomodation_ht + addons_total).quantize(Decimal('0.01'))
-            gross_total = (gross_ht + tva_amount).quantize(Decimal('0.01'))
+            base_accomodation_net, tva_rate, tva_amount = _compute_tcsth_from_base_rooms(base_accomodation_ht, booking_type='room')
+            gross_ht = (base_accomodation_net + addons_total).quantize(Decimal('0.01'))
+            # Le prix de la chambre inclut deja la TCSTH : le total ne l'ajoute pas.
+            gross_total = (base_accomodation_ht + addons_total).quantize(Decimal('0.01'))
             try:
                 applied_discount = Decimal(str(discount_amount or '0.00')).quantize(Decimal('0.01'))
             except Exception:
@@ -1697,9 +1706,10 @@ class BookingViewSet(viewsets.ModelViewSet):
         nights = max(1, (end_dt - start_dt).days)
         base_ht = (Decimal(nights) * sum(Decimal(str(room.price_per_night or '0.00')) for room in rooms)).quantize(Decimal('0.01'))
         addons_total, normalized_selected = _compute_room_addons_total(rooms, serializer.validated_data.get('additional_services_selected') or [])
-        _, tva_rate, tva_amount = _compute_tcsth_from_base_rooms(base_ht, booking_type='room')
-        gross_ht = (base_ht + addons_total).quantize(Decimal('0.01'))
-        gross_total = (gross_ht + tva_amount).quantize(Decimal('0.01'))
+        base_ht_net, tva_rate, tva_amount = _compute_tcsth_from_base_rooms(base_ht, booking_type='room')
+        gross_ht = (base_ht_net + addons_total).quantize(Decimal('0.01'))
+        # Le prix de la chambre inclut deja la TCSTH : le total ne l'ajoute pas.
+        gross_total = (base_ht + addons_total).quantize(Decimal('0.01'))
 
         User = get_user_model()
         user = User.objects.filter(email__iexact=email).first()
@@ -2343,9 +2353,10 @@ class ProformaViewSet(viewsets.ModelViewSet):
             days = (max(1, (end_dt - start_dt).days)) if (end_dt and start_dt) else 1
             base_accomodation_ht = (Decimal(days) * sum(Decimal(str(item.price_per_night or '0.00')) for item in selected_rooms)).quantize(Decimal('0.01'))
             addons_total, normalized_selected = _compute_room_addons_total(selected_rooms, selected)
-            _, tva_rate, tva_amount = _compute_tcsth_from_base_rooms(base_accomodation_ht, booking_type='room')
-            gross_ht = (base_accomodation_ht + addons_total).quantize(Decimal('0.01'))
-            gross_total = (gross_ht + tva_amount).quantize(Decimal('0.01'))
+            base_accomodation_net, tva_rate, tva_amount = _compute_tcsth_from_base_rooms(base_accomodation_ht, booking_type='room')
+            gross_ht = (base_accomodation_net + addons_total).quantize(Decimal('0.01'))
+            # Le prix de la chambre inclut deja la TCSTH : le total ne l'ajoute pas.
+            gross_total = (base_accomodation_ht + addons_total).quantize(Decimal('0.01'))
             try:
                 applied_discount = Decimal(str(discount_amount or '0.00')).quantize(Decimal('0.01'))
             except Exception:

@@ -1033,7 +1033,7 @@
                   <span class="breakdown-value discount-value">-{{ formatMoney(form.discount_amount) }}</span>
                 </span>
                 <span class="breakdown-line dotted" v-if="canManageBookingDiscount && Number(form.discount_amount || 0) > 0"><span class="breakdown-label">Sous-total net HT</span><span class="breakdown-value">{{ formatMoney(formSubtotalHT) }}</span></span>
-                <span class="breakdown-line tcsth-line"><span class="breakdown-label">TCSTH {{ TVA_RATE_PCT }}% (sur hébergement seul)</span><span class="breakdown-value tcsth-value">{{ formatMoney(formTvaAmount) }}</span></span>
+                <span class="breakdown-line tcsth-line"><span class="breakdown-label">TCSTH {{ TVA_RATE_PCT }}% (incluse sur hébergement)</span><span class="breakdown-value tcsth-value">{{ formatMoney(formTvaAmount) }}</span></span>
                 <span class="breakdown-line breakdown-total-line"><span class="breakdown-label">Total TTC</span><span class="breakdown-value">{{ formatMoney(form.total_price || 0) }}</span></span>
               </template>
               <template v-else>
@@ -1048,7 +1048,7 @@
               </template>
             </div>
             <small class="booking-total-hint">
-              <template v-if="formAppliesTVA">TCSTH 5% (Taxe Consommation Services Tarifs Hébergement) — s'applique UNIQUEMENT sur l'hébergement (nuitées). Les services additionnels ne sont pas soumis à cette taxe.</template>
+              <template v-if="formAppliesTVA">TCSTH 5% (Taxe Consommation Services Tarifs Hébergement) — déjà incluse dans le prix de la chambre (nuitées). Les services additionnels ne sont pas soumis à cette taxe.</template>
               <template v-else>Le montant total se met à jour automatiquement selon la salle, la période, les services ajoutés et la remise éventuelle.</template>
             </small>
           </div>
@@ -1938,9 +1938,14 @@ const pruneUnavailableSelectedRooms = () => {
 }
 const baseBookingAmount = computed(() => Number(daysCount.value || 0) * Number(pricePerUnit.value || 0))
 
-const formBaseAccomodationHT = computed(() => {
+// Le prix de la chambre est déjà TTC : la taxe de 5% est incluse et doit être extraite.
+const formBaseAccomodationTTC = computed(() => {
   if (form.value.booking_type === 'hall') return 0
   return Number(daysCount.value || 0) * Number(pricePerUnit.value || 0)
+})
+const formBaseAccomodationHT = computed(() => {
+  if (form.value.booking_type === 'hall') return 0
+  return _roundMoney(Number(formBaseAccomodationTTC.value) / TVA_DIVISOR)
 })
 const formAddonsAmount = computed(() => {
   return Number(addonsTotal.value || 0)
@@ -1955,10 +1960,8 @@ const formSubtotalHT = computed(() => {
 })
 const formTvaAmount = computed(() => {
   if (!formAppliesTVA.value) return 0
-  // TCSTH = 5% × hébergement HT (addons exclus)
-  const explicit = form.value?.tva_amount
-  if (explicit !== undefined && explicit !== null && explicit !== '') return Number(explicit)
-  return _roundMoney(Number(formBaseAccomodationHT.value) * (TVA_RATE_PCT / 100))
+  // TCSTH inclus dans le prix de la chambre : 5% déduits du prix TTC (addons exclus)
+  return _roundMoney(Number(formBaseAccomodationTTC.value) - Number(formBaseAccomodationHT.value))
 })
 const formAppliesTVA = computed(() => _tvaAppliesFor(form.value?.booking_type || 'room'))
 
@@ -1966,7 +1969,7 @@ const grossBookingAmount = computed(() => {
   if (form.value.booking_type === 'hall') {
     return Number(baseBookingAmount.value || 0) + Number(addonsTotal.value || 0)
   }
-  return Number(formBaseAccomodationHT.value || 0) + Number(formAddonsAmount.value || 0) + Number(formTvaAmount.value || 0)
+  return Number(formBaseAccomodationTTC.value || 0) + Number(formAddonsAmount.value || 0)
 })
 
 const applyQuickDiscountPercent = (pct) => {
@@ -2133,6 +2136,8 @@ const calculatePrice = () => {
     pricePerUnit.value = 0
     const gross = Number(addonsTotal.value || 0)
     form.value.total_price = Math.max(0, gross - discount)
+    form.value.subtotal_ht = form.value.total_price
+    form.value.tva_amount = 0
     return
   }
 
@@ -2151,17 +2156,23 @@ const calculatePrice = () => {
     pricePerUnit.value = hallPrice
     const gross = (diffDays * hallPrice) + Number(addonsTotal.value || 0)
     form.value.total_price = Math.max(0, gross - discount)
+    form.value.subtotal_ht = form.value.total_price
+    form.value.tva_amount = 0
+    form.value.tva_rate = TVA_RATE_PCT
     return
   }
 
   const totalRoomRate = selectedRooms.value.reduce((sum, room) => sum + Number(room?.price_per_night || 0), 0)
   const singleRoomRate = Number(selectedRoom.value?.price_per_night || 0)
   pricePerUnit.value = selectedRooms.value.length > 1 ? totalRoomRate : singleRoomRate
-  const baseAccomodationHT = diffDays * totalRoomRate
+  // Le prix de la chambre est déjà TTC : la taxe de 5% est incluse, pas ajoutée.
+  const baseAccomodationTTC = diffDays * totalRoomRate
   const addons = Number(addonsTotal.value || 0)
-  const tcsthAmount = (form.value.booking_type === 'room') ? _roundMoney(baseAccomodationHT * (TVA_RATE_PCT / 100)) : 0
-  const gross = baseAccomodationHT + addons + tcsthAmount
+  const gross = baseAccomodationTTC + addons
   form.value.total_price = Math.max(0, gross - discount)
+  form.value.subtotal_ht = _roundMoney(Math.max(0, (baseAccomodationTTC / TVA_DIVISOR) + addons - discount))
+  form.value.tva_amount = _roundMoney(baseAccomodationTTC - (baseAccomodationTTC / TVA_DIVISOR))
+  form.value.tva_rate = TVA_RATE_PCT
 }
 
 watch(

@@ -427,8 +427,9 @@ const addonsTotal = computed(() => {
 })
 
 const baseTotal = computed(() => (selectedRoom.value ? nights.value * Number(selectedRoom.value.price_per_night || 0) : 0))
-const taxTotal = computed(() => Math.round(baseTotal.value * 0.05 * 100) / 100)
-const total = computed(() => Math.round((baseTotal.value + addonsTotal.value + taxTotal.value) * 100) / 100)
+// Le prix de la chambre est deja TTC : la taxe de 5% est incluse, pas ajoutee.
+const taxTotal = computed(() => Math.round((baseTotal.value - (baseTotal.value / 1.05)) * 100) / 100)
+const total = computed(() => Math.round((baseTotal.value + addonsTotal.value) * 100) / 100)
 
 const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const displayDate = (d) => d ? d.toLocaleDateString(locale.value === 'en' ? 'en-US' : 'fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
