@@ -133,7 +133,12 @@ class Booking(models.Model):
         ('hall', 'Salle'),
         ('room', 'Chambre'),
     ]
+    BOOKING_SOURCE_CHOICES = [
+        ('admin', 'Admin'),
+        ('client', 'Client'),
+    ]
     booking_type = models.CharField(max_length=20, choices=BOOKING_TYPE_CHOICES, default='hall')
+    booking_source = models.CharField(max_length=20, choices=BOOKING_SOURCE_CHOICES, default='admin')
     customer_kind = models.CharField(max_length=20, choices=CUSTOMER_KIND_CHOICES, default='individual')
     customer = models.ForeignKey(Customer, null=True, blank=True, on_delete=models.SET_NULL, related_name='bookings')
     hall = models.ForeignKey(Hall, on_delete=models.CASCADE, null=True, blank=True)

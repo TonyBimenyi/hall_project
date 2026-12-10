@@ -1220,6 +1220,26 @@ class RoomViewSet(viewsets.ModelViewSet):
     serializer_class = RoomSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    @action(detail=False, methods=['get'], permission_classes=[permissions.AllowAny], url_path='public')
+    def public(self, request):
+        """Public catalogue of bookable rooms for the client hotel page."""
+        rooms = Room.objects.filter(is_active=True).exclude(status='maintenance').order_by('price_per_night', 'room_number')
+        payload = [
+            {
+                'id': room.id,
+                'name': room.name,
+                'room_number': room.room_number,
+                'room_type': room.room_type,
+                'room_type_label': room.room_type_label,
+                'capacity': room.capacity,
+                'price_per_night': str(room.price_per_night),
+                'status': room.status,
+                'additional_services': normalize_room_services(room.additional_services),
+            }
+            for room in rooms
+        ]
+        return Response(payload)
+
     def perform_create(self, serializer):
         serializer.save(created_by=_actor(self.request), updated_by=_actor(self.request))
         _refresh_room_reservation_state(serializer.instance)
@@ -1606,6 +1626,7 @@ class BookingViewSet(viewsets.ModelViewSet):
             tva_amount=tva_amount,
             additional_services_selected=normalized_selected,
             status='pending',
+            booking_source='client',
             created_by=user,
         )
 
@@ -1620,6 +1641,130 @@ class BookingViewSet(viewsets.ModelViewSet):
             },
             status=status.HTTP_201_CREATED,
         )
+
+    @action(detail=False, methods=['post'], permission_classes=[permissions.AllowAny], url_path='guest-room')
+    def guest_room(self, request):
+        """Public hotel room booking. Creates a pending room booking for a guest."""
+        payload = request.data or {}
+        full_name = str(payload.get('full_name') or payload.get('customer_name') or '').strip()
+        email = str(payload.get('email') or payload.get('customer_email') or '').strip().lower()
+        phone = str(payload.get('phone') or payload.get('customer_phone') or '').strip()
+        raw_room_ids = payload.get('room_ids')
+        if raw_room_ids is None:
+            single_room = payload.get('room')
+            raw_room_ids = [single_room] if single_room else []
+        start_date = payload.get('start_date') or payload.get('date_debut')
+        end_date = payload.get('end_date') or payload.get('date_fin')
+        selected_services = payload.get('additional_services_selected') or []
+
+        if not full_name:
+            return Response({'full_name': 'Nom complet requis'}, status=status.HTTP_400_BAD_REQUEST)
+        if not email:
+            return Response({'email': 'Email requis'}, status=status.HTTP_400_BAD_REQUEST)
+        if not phone:
+            return Response({'phone': 'Téléphone requis'}, status=status.HTTP_400_BAD_REQUEST)
+        if not raw_room_ids:
+            return Response({'room_ids': 'Chambre requise'}, status=status.HTTP_400_BAD_REQUEST)
+        if not start_date or not end_date:
+            return Response({'dates': 'Dates de séjour requises'}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = BookingSerializer(data={
+            'booking_type': 'room',
+            'customer_kind': 'individual',
+            'customer_name': full_name,
+            'customer_email': email,
+            'customer_phone': phone,
+            'event_type': 'sejour',
+            'room_ids': raw_room_ids,
+            'start_date': start_date,
+            'end_date': end_date,
+            'additional_services_selected': selected_services,
+            'status': 'pending',
+            # Required by the model serializer; recomputed and overridden on save below.
+            'total_price': '0.00',
+        })
+        serializer.is_valid(raise_exception=True)
+
+        start_dt = serializer.validated_data.get('start_date')
+        end_dt = serializer.validated_data.get('end_date')
+        if not start_dt or not end_dt or end_dt < start_dt:
+            return Response({'dates': 'La date de fin doit être après la date de début'}, status=status.HTTP_400_BAD_REQUEST)
+
+        rooms = _get_rooms_by_ids(serializer.validated_data.get('room_ids', []))
+        if not rooms:
+            return Response({'room_ids': 'Chambre introuvable'}, status=status.HTTP_400_BAD_REQUEST)
+
+        nights = max(1, (end_dt - start_dt).days)
+        base_ht = (Decimal(nights) * sum(Decimal(str(room.price_per_night or '0.00')) for room in rooms)).quantize(Decimal('0.01'))
+        addons_total, normalized_selected = _compute_room_addons_total(rooms, serializer.validated_data.get('additional_services_selected') or [])
+        _, tva_rate, tva_amount = _compute_tcsth_from_base_rooms(base_ht, booking_type='room')
+        gross_ht = (base_ht + addons_total).quantize(Decimal('0.01'))
+        gross_total = (gross_ht + tva_amount).quantize(Decimal('0.01'))
+
+        User = get_user_model()
+        user = User.objects.filter(email__iexact=email).first()
+        account_created = False
+        if user is None:
+            account_created = True
+            phone_digits = ''.join(ch for ch in phone if ch.isdigit())
+            base_username = phone_digits or email
+            username = base_username
+            suffix = 1
+            while User.objects.filter(username=username).exists():
+                suffix += 1
+                username = f"{base_username}-{suffix}"
+            first_name, last_name = _split_full_name(full_name)
+            user = User.objects.create_user(
+                username=username,
+                email=email,
+                password=None,
+                first_name=first_name,
+                last_name=last_name,
+                is_active=True,
+            )
+        elif not user.is_active:
+            user.is_active = True
+            user.save(update_fields=['is_active'])
+
+        booking = serializer.save(
+            hall=None,
+            customer=None,
+            created_by=user,
+            updated_by=user,
+            total_price=gross_total,
+            addons_total=addons_total,
+            subtotal_ht=gross_ht,
+            tva_rate=tva_rate,
+            tva_amount=tva_amount,
+            discount_amount=Decimal('0.00'),
+            discount_reason='',
+            additional_services_selected=normalized_selected,
+            room_ids=[room.id for room in rooms],
+            status='pending',
+            booking_source='client',
+        )
+        _sync_room_status_for_booking(booking, 'none')
+
+        raw_token, _ = _issue_magic_token(user)
+        magic_url = _build_magic_login_url(request, raw_token)
+        email_sent = False
+        try:
+            _send_reservation_email(
+                to_email=email,
+                full_name=full_name,
+                booking=booking,
+                magic_url=magic_url,
+                account_created=account_created,
+            )
+            email_sent = True
+        except Exception:
+            email_sent = False
+
+        response_data = dict(BookingSerializer(booking).data)
+        response_data['message'] = "Réservation d'hôtel enregistrée. Un email avec un lien sécurisé a été envoyé."
+        response_data['email_sent'] = email_sent
+        response_data['account_created'] = account_created
+        return Response(response_data, status=status.HTTP_201_CREATED)
 
     def _resolve_booking_room(self, booking, room_id):
         try:

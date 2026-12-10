@@ -332,6 +332,9 @@
       </div>
     </section>
 
+    <!-- ═════════ FICHE IMPRIMABLE (invisible à l'écran) ═════════ -->
+    <ControlePrint :data="printData" />
+
   </div>
 </template>
 
@@ -568,7 +571,30 @@ const totalDone = computed(() => checklistTabs.reduce((s, id) => s + progressOf(
 const totalPending = computed(() => totalChecklists.value - totalDone.value)
 const globalPct = computed(() => totalChecklists.value ? Math.round(totalDone.value / totalChecklists.value * 100) : 0)
 
-// ─── Réinitialiser / Imprimer ────────────────────────────────────────────────
+// ─── Données pour la fiche imprimable (components/ControlePrint.vue) ─────────
+const printData = computed(() => ({
+  form,
+  controleur: controleurName.value,
+  tabs,
+  progressOf,
+  checklists,
+  hkRooms,
+  hkRoomItems,
+  qualiteZones,
+  qualiteForm,
+  qualiteGlobal: qualiteGlobal.value,
+  appreciations,
+  propreteZones,
+  propreteForm,
+  satForm,
+  satisfactionLevels,
+  situations,
+  rapportFields,
+  rapportForm,
+  totals: { done: totalDone.value, total: totalChecklists.value },
+}))
+
+// ─── Réinitialiser / Enregistrer / Imprimer ──────────────────────────────────
 const resetAll = () => {
   if (!confirm('Réinitialiser tous les champs de cette session ?')) return
   Object.values(checklists).forEach(sec => Object.values(sec).forEach(g => g.forEach(i => { i.done = false })))
@@ -727,6 +753,8 @@ onMounted(() => {
 }
 .input:focus { outline: none; border-color: var(--brass); box-shadow: 0 0 0 3px var(--brass-soft); }
 textarea.input { resize: vertical; min-height: 4.5rem; }
+
+/* ───────── Historique ───────── */
 .history { padding: 1rem 1.25rem; }
 .history-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .history-head h2 { font-size: 1.1rem; font-weight: 700; }
@@ -900,15 +928,9 @@ textarea.input { resize: vertical; min-height: 4.5rem; }
   .ctrl * { transition: none !important; }
 }
 
-/* ───────── Impression ───────── */
+/* ───────── Impression : seule la fiche <ControlePrint> est imprimée ───────── */
 @media print {
-  .no-print, .strip { display: none !important; }
-  .ctrl { padding: 0; max-width: none; color: #000; }
-  .hero { background: #fff; color: #000; border: 1px solid #999; }
-  .hero p, .hp-figures span { color: #444; }
-  .hp-track { background: #ddd; }
-  .groups, .prop-grid, .figures { grid-template-columns: repeat(2, 1fr); }
-  .rooms { grid-template-columns: repeat(3, 1fr); }
-  .panel { break-inside: avoid; }
+  .ctrl { display: block; padding: 0; max-width: none; }
+  .ctrl > :not(.print-sheet) { display: none !important; }
 }
 </style>

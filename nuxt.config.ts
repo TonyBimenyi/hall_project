@@ -907,7 +907,7 @@ export default defineNuxtConfig({
     public: {
       apiBase: "http://127.0.0.1:8000/api/",
       // apiBase: "https://api.labertha-villa.com/api/", 
-      // apiBase: "https://testapi.labertha-villa.com/api/",
+      // apiBase: "https://testapi.labertha-villa.com/Bapi/",
     },
   },
 

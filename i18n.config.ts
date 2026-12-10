@@ -49,8 +49,8 @@ export default {
           subtitle: 'Des formules prêtes pour votre événement'
         },
         hotel: {
-          title: 'Hotel',
-          subtitle: 'Bientot Disponible'
+          title: 'Hôtel LaBertha Villa',
+          subtitle: 'Découvrez nos chambres et notre hébergement'
         },
         dashboard: {
           title: 'Tableau de bord',
@@ -240,10 +240,230 @@ export default {
         custom: 'Sur mesure'
       },
       hotel: {
-        comingSoon: 'Bientot Disponible',
-        title: 'Hotel LaBertha Villa',
-        text: 'Cette section est en cours de préparation. Très bientôt, vous pourrez découvrir nos chambres, nos services et effectuer vos réservations en ligne.',
-        backHome: 'Retour à l’accueil'
+        comingSoon: 'Bientôt disponible',
+        title: 'Hôtel LaBertha Villa',
+        backHome: 'Retour à l’accueil',
+        hero: {
+          eyebrow: 'Hôtel & séjours',
+          title: 'Un séjour élégant au cœur de Karurama',
+          subtitle: 'Des chambres confortables, un accueil chaleureux et tout le calme dont vous avez besoin — sur le même site que nos salles de réception.',
+          exploreRooms: 'Découvrir les chambres',
+          contactUs: 'Nous contacter',
+          statRoomsValue: '5',
+          statRoomsLabel: 'types de chambres',
+          statServiceValue: '24/7',
+          statServiceLabel: 'accueil & sécurité',
+          statPlaceValue: 'Karurama',
+          statPlaceLabel: 'Cibitoke, Bujumbura'
+        },
+        intro: {
+          kicker: 'Bienvenue',
+          title: 'Votre adresse de séjour à Bujumbura',
+          text1: 'L’Hôtel LaBertha Villa vous accueille à Karurama, dans la nouvelle province de Bujumbura, au Burundi. Nous offrons un cadre élégant, paisible et sécurisé pour vos séjours d’affaires comme de loisirs.',
+          text2: 'Que vous veniez pour une nuit, un séjour prolongé ou un événement, notre équipe veille à ce que chaque moment soit simple et agréable.',
+          points: {
+            comfort: 'Confort moderne et literie soignée',
+            location: 'Emplacement calme et sécurisé',
+            events: 'Salles de réception sur place'
+          },
+          cta: 'Réserver mon séjour'
+        },
+        rooms: {
+          kicker: 'Hébergement',
+          title: 'Nos chambres & suites',
+          subtitle: 'Une pièce pour chaque besoin, du court séjour professionnel au repos en famille. Disponibilités et tarifs en direct.',
+          from: 'À partir de',
+          night: 'nuit',
+          perPerson: 'pers.',
+          roomNumber: 'Chambre n°',
+          book: 'Réserver',
+          seeMore: 'voir plus',
+          seeLess: 'Voir moins',
+          note: 'Tarifs et disponibilités affichés en direct depuis notre système de réservation.',
+          empty: {
+            title: 'Nos chambres arrivent bientôt',
+            text: 'La mise à jour du catalogue est en cours. Contactez-nous pour réserver dès maintenant.',
+            cta: 'Nous contacter'
+          }
+        },
+        amenities: {
+          kicker: 'Services',
+          title: 'Tout pour vous sentir chez vous',
+          subtitle: 'Des prestations pensées pour rendre votre séjour simple et agréable.',
+          items: {
+            wifi: { icon: 'fas fa-wifi', title: 'Wi-Fi rapide', text: 'Une connexion fiable dans tout l’établissement.' },
+            breakfast: { icon: 'fas fa-mug-hot', title: 'Petit-déjeuner', text: 'Bien commencer la journée, chaque matin.' },
+            parking: { icon: 'fas fa-square-parking', title: 'Parking', text: 'Un stationnement sûr et facilement accessible.' },
+            security: { icon: 'fas fa-shield-halved', title: 'Sécurité 24h/24', text: 'Un environnement calme et surveillé en permanence.' },
+            restaurant: { icon: 'fas fa-utensils', title: 'Restauration', text: 'Des saveurs locales et internationales sur place.' },
+            housekeeping: { icon: 'fas fa-broom', title: 'Entretien quotidien', text: 'Des chambres propres et préparées avec soin.' },
+            events: { icon: 'fas fa-party-horn', title: 'Salles de réception', text: 'Organisez votre événement sans changer de lieu.' },
+            reception: { icon: 'fas fa-concierge-bell', title: 'Accueil 24h/24', text: 'Une équipe disponible à toute heure.' }
+          }
+        },
+        experience: {
+          kicker: 'L’expérience',
+          title: 'Bien plus qu’une chambre',
+          text: 'À LaBertha Villa, l’hébergement et l’événementiel se rencontrent. Profitez d’un cadre soigné, d’espaces ouverts et d’une équipe attentive, que vous soyez en voyage d’affaires, en famille ou pour célébrer un grand moment.',
+          points: {
+            calm: 'Une atmosphère paisible et élégante',
+            events: 'Vos réceptions et séjours au même endroit',
+            team: 'Une équipe locale à votre écoute'
+          },
+          cta: 'Voir la galerie'
+        },
+        cta: {
+          title: 'Prêt à réserver votre séjour ?',
+          text: 'Choisissez vos dates et réservez en quelques clics, ou parlez à notre équipe pour une demande personnalisée.',
+          book: 'Réserver en ligne',
+          contact: 'Parler à un conseiller'
+        },
+        location: {
+          kicker: 'Nous trouver',
+          title: 'Une situation idéale',
+          subtitle: 'Retrouvez-nous à Karurama, Cibitoke, dans la nouvelle province de Bujumbura.',
+          addressLabel: 'Adresse',
+          address: 'Karurama, Cibitoke, Bujumbura, Burundi',
+          phoneLabel: 'Téléphone',
+          hoursLabel: 'Accueil',
+          hours: '24h/24, 7j/7'
+        }
+      },
+      hotelBooking: {
+        eyebrow: 'Réservation d’hôtel',
+        title: 'Réserver votre séjour',
+        subtitle: 'Choisissez votre chambre, vos dates et réservez en quelques étapes simples.',
+        steps: {
+          room: 'Chambre',
+          dates: 'Dates',
+          details: 'Informations'
+        },
+        room: {
+          title: '1. Choisissez votre chambre',
+          subtitle: 'Tarifs et disponibilités en direct depuis notre système.',
+          loading: 'Chargement des chambres...',
+          emptyTitle: 'Aucune chambre disponible',
+          emptyText: 'Veuillez réessayer plus tard ou nous contacter.',
+          retry: 'Réessayer'
+        },
+        dates: {
+          title: '2. Choisissez vos dates',
+          subtitle: 'Sélectionnez la date d’arrivée, puis la date de départ.',
+          checkIn: 'Arrivée',
+          checkOut: 'Départ',
+          nights: 'nuit(s)',
+          clear: 'Effacer',
+          booked: 'Réservé',
+          selected: 'Sélectionné'
+        },
+        details: {
+          title: '3. Vos informations',
+          subtitle: 'Nous vous enverrons la confirmation par email.',
+          fullName: 'Nom complet',
+          email: 'Email',
+          phone: 'Téléphone',
+          services: 'Services additionnels',
+          servicesHint: 'Options facultatives de votre chambre.',
+          noServices: 'Aucune option disponible pour cette chambre.',
+          optional: 'Facultatif',
+          submit: 'Confirmer la réservation',
+          sending: 'Envoi en cours...'
+        },
+        summary: {
+          title: 'Votre séjour',
+          room: 'Chambre',
+          checkIn: 'Arrivée',
+          checkOut: 'Départ',
+          nights: 'Nuits',
+          pricePerNight: 'Prix / nuit',
+          services: 'Services',
+          tax: 'Taxe de séjour (5%)',
+          total: 'Total estimé',
+          empty: 'Choisissez une chambre et des dates pour voir le total.'
+        },
+        success: {
+          title: 'Réservation enregistrée !',
+          text: 'Votre demande a bien été reçue. Un email de confirmation avec un lien sécurisé vous a été envoyé.',
+          reference: 'Référence',
+          emailSent: 'Email de confirmation envoyé.',
+          emailNotSent: 'Email non envoyé — contactez-nous pour confirmer.',
+          newBooking: 'Nouvelle réservation',
+          backHotel: 'Retour à l’hôtel'
+        },
+        errors: {
+          loadRooms: 'Impossible de charger les chambres',
+          loadCalendar: 'Impossible de charger le calendrier',
+          selectDates: 'Veuillez choisir vos dates de séjour',
+          bookingFailed: 'La réservation a échoué. Veuillez réessayer.'
+        }
+      },
+      hallBooking: {
+        eyebrow: 'Réservation de salle',
+        title: 'Réserver votre salle',
+        subtitle: 'Choisissez votre espace, vos dates et réservez en quelques étapes simples.',
+        steps: {
+          hall: 'Salle',
+          dates: 'Dates',
+          details: 'Informations'
+        },
+        hall: {
+          title: '1. Choisissez votre salle',
+          subtitle: 'Découvrez nos espaces et leurs capacités.',
+          loading: 'Chargement des salles...',
+          emptyTitle: 'Aucune salle disponible',
+          emptyText: 'Veuillez réessayer plus tard ou nous contacter.',
+          retry: 'Réessayer',
+          seeMore: 'voir plus',
+          seeLess: 'Voir moins'
+        },
+        dates: {
+          title: '2. Choisissez vos dates',
+          subtitle: 'Sélectionnez la date de début, puis la date de fin.',
+          start: 'Début',
+          end: 'Fin',
+          days: 'Jour(s)',
+          clear: 'Effacer',
+          booked: 'Réservé',
+          selected: 'Sélectionné'
+        },
+        details: {
+          title: '3. Vos informations',
+          subtitle: 'Nous vous enverrons la confirmation par email.',
+          firstName: 'Prénom',
+          lastName: 'Nom',
+          email: 'Email',
+          phone: 'Téléphone',
+          eventType: "Type d'événement",
+          selectEventType: 'Choisir un type',
+          services: 'Services additionnels',
+          servicesHint: 'Options facultatives pour votre salle.',
+          submit: 'Confirmer la réservation',
+          sending: 'Envoi en cours...'
+        },
+        summary: {
+          title: 'Votre réservation',
+          hall: 'Salle',
+          start: 'Début',
+          end: 'Fin',
+          days: 'Jours',
+          pricePerDay: 'Prix / jour',
+          services: 'Services',
+          total: 'Total estimé',
+          empty: 'Choisissez une salle et des dates pour voir le total.'
+        },
+        success: {
+          title: 'Réservation enregistrée !',
+          text: 'Votre demande a bien été reçue. Un email de confirmation avec un lien sécurisé vous a été envoyé.',
+          reference: 'Référence',
+          newBooking: 'Nouvelle réservation',
+          backHome: "Retour à l'accueil"
+        },
+        errors: {
+          loadHalls: 'Impossible de charger les salles',
+          loadCalendar: 'Impossible de charger le calendrier',
+          selectDates: 'Veuillez choisir vos dates',
+          bookingFailed: 'La réservation a échoué. Veuillez réessayer.'
+        }
       },
       gallery: {
         items: {
@@ -465,8 +685,8 @@ export default {
           subtitle: 'Ready-made options for your event'
         },
         hotel: {
-          title: 'Hotel',
-          subtitle: 'Coming soon'
+          title: 'Hotel LaBertha Villa',
+          subtitle: 'Discover our rooms and accommodation'
         },
         dashboard: {
           title: 'Dashboard',
@@ -658,8 +878,228 @@ export default {
       hotel: {
         comingSoon: 'Coming soon',
         title: 'Hotel LaBertha Villa',
-        text: 'This section is being prepared. Soon you will be able to discover our rooms, services and book online.',
-        backHome: 'Back to home'
+        backHome: 'Back to home',
+        hero: {
+          eyebrow: 'Hotel & stays',
+          title: 'An elegant stay in the heart of Karurama',
+          subtitle: 'Comfortable rooms, a warm welcome and all the calm you need — on the same site as our event halls.',
+          exploreRooms: 'Explore the rooms',
+          contactUs: 'Contact us',
+          statRoomsValue: '5',
+          statRoomsLabel: 'room types',
+          statServiceValue: '24/7',
+          statServiceLabel: 'reception & security',
+          statPlaceValue: 'Karurama',
+          statPlaceLabel: 'Cibitoke, Bujumbura'
+        },
+        intro: {
+          kicker: 'Welcome',
+          title: 'Your place to stay in Bujumbura',
+          text1: 'Hotel LaBertha Villa welcomes you in Karurama, in the new province of Bujumbura, Burundi. We offer an elegant, peaceful and secure setting for both business and leisure stays.',
+          text2: 'Whether you are here for one night, a longer stay or an event, our team makes every moment simple and enjoyable.',
+          points: {
+            comfort: 'Modern comfort and quality bedding',
+            location: 'Quiet and secure location',
+            events: 'Event halls on site'
+          },
+          cta: 'Book my stay'
+        },
+        rooms: {
+          kicker: 'Accommodation',
+          title: 'Our rooms & suites',
+          subtitle: 'A space for every need, from a short business trip to a relaxing family stay. Live availability and rates.',
+          from: 'From',
+          night: 'night',
+          perPerson: 'pers.',
+          roomNumber: 'Room no.',
+          book: 'Book',
+          seeMore: 'see more',
+          seeLess: 'See less',
+          note: 'Rates and availability are shown live from our reservation system.',
+          empty: {
+            title: 'Our rooms are coming soon',
+            text: 'Our catalogue is being updated. Contact us to book in the meantime.',
+            cta: 'Contact us'
+          }
+        },
+        amenities: {
+          kicker: 'Services',
+          title: 'Everything to feel at home',
+          subtitle: 'Thoughtful services that make your stay simple and enjoyable.',
+          items: {
+            wifi: { icon: 'fas fa-wifi', title: 'Fast Wi-Fi', text: 'A reliable connection throughout the property.' },
+            breakfast: { icon: 'fas fa-mug-hot', title: 'Breakfast', text: 'Start every day off right.' },
+            parking: { icon: 'fas fa-square-parking', title: 'Parking', text: 'Safe and easily accessible parking.' },
+            security: { icon: 'fas fa-shield-halved', title: '24/7 security', text: 'A calm environment monitored around the clock.' },
+            restaurant: { icon: 'fas fa-utensils', title: 'Dining', text: 'Local and international flavours on site.' },
+            housekeeping: { icon: 'fas fa-broom', title: 'Daily housekeeping', text: 'Clean rooms prepared with care.' },
+            events: { icon: 'fas fa-party-horn', title: 'Event halls', text: 'Host your event without changing venues.' },
+            reception: { icon: 'fas fa-concierge-bell', title: '24/7 reception', text: 'A team available at any hour.' }
+          }
+        },
+        experience: {
+          kicker: 'The experience',
+          title: 'Much more than a room',
+          text: 'At LaBertha Villa, accommodation and events come together. Enjoy a refined setting, open spaces and an attentive team — whether you are travelling for business, with family or celebrating a special moment.',
+          points: {
+            calm: 'A peaceful and elegant atmosphere',
+            events: 'Your receptions and stays in one place',
+            team: 'A local team at your service'
+          },
+          cta: 'View the gallery'
+        },
+        cta: {
+          title: 'Ready to book your stay?',
+          text: 'Pick your dates and book in a few clicks, or talk to our team for a personalised request.',
+          book: 'Book online',
+          contact: 'Talk to an advisor'
+        },
+        location: {
+          kicker: 'Find us',
+          title: 'An ideal location',
+          subtitle: 'Find us in Karurama, Cibitoke, in the new province of Bujumbura.',
+          addressLabel: 'Address',
+          address: 'Karurama, Cibitoke, Bujumbura, Burundi',
+          phoneLabel: 'Phone',
+          hoursLabel: 'Reception',
+          hours: '24/7'
+        }
+      },
+      hotelBooking: {
+        eyebrow: 'Hotel booking',
+        title: 'Book your stay',
+        subtitle: 'Choose your room and dates, then book in a few simple steps.',
+        steps: {
+          room: 'Room',
+          dates: 'Dates',
+          details: 'Details'
+        },
+        room: {
+          title: '1. Choose your room',
+          subtitle: 'Live rates and availability from our system.',
+          loading: 'Loading rooms...',
+          emptyTitle: 'No rooms available',
+          emptyText: 'Please try again later or contact us.',
+          retry: 'Retry'
+        },
+        dates: {
+          title: '2. Choose your dates',
+          subtitle: 'Select your check-in date, then your check-out date.',
+          checkIn: 'Check-in',
+          checkOut: 'Check-out',
+          nights: 'night(s)',
+          clear: 'Clear',
+          booked: 'Booked',
+          selected: 'Selected'
+        },
+        details: {
+          title: '3. Your details',
+          subtitle: 'We will send your confirmation by email.',
+          fullName: 'Full name',
+          email: 'Email',
+          phone: 'Phone',
+          services: 'Additional services',
+          servicesHint: 'Optional extras for your room.',
+          noServices: 'No extras available for this room.',
+          optional: 'Optional',
+          submit: 'Confirm booking',
+          sending: 'Sending...'
+        },
+        summary: {
+          title: 'Your stay',
+          room: 'Room',
+          checkIn: 'Check-in',
+          checkOut: 'Check-out',
+          nights: 'Nights',
+          pricePerNight: 'Price / night',
+          services: 'Services',
+          tax: 'Stay tax (5%)',
+          total: 'Estimated total',
+          empty: 'Choose a room and dates to see the total.'
+        },
+        success: {
+          title: 'Booking received!',
+          text: 'Your request has been received. A confirmation email with a secure link has been sent to you.',
+          reference: 'Reference',
+          emailSent: 'Confirmation email sent.',
+          emailNotSent: 'Email not sent — please contact us to confirm.',
+          newBooking: 'New booking',
+          backHotel: 'Back to hotel'
+        },
+        errors: {
+          loadRooms: 'Could not load rooms',
+          loadCalendar: 'Could not load the calendar',
+          selectDates: 'Please choose your stay dates',
+          bookingFailed: 'Booking failed. Please try again.'
+        }
+      },
+      hallBooking: {
+        eyebrow: 'Hall booking',
+        title: 'Book your hall',
+        subtitle: 'Choose your space and dates, then book in a few simple steps.',
+        steps: {
+          hall: 'Hall',
+          dates: 'Dates',
+          details: 'Details'
+        },
+        hall: {
+          title: '1. Choose your hall',
+          subtitle: 'Explore our spaces and their capacities.',
+          loading: 'Loading halls...',
+          emptyTitle: 'No halls available',
+          emptyText: 'Please try again later or contact us.',
+          retry: 'Retry',
+          seeMore: 'see more',
+          seeLess: 'See less'
+        },
+        dates: {
+          title: '2. Choose your dates',
+          subtitle: 'Select the start date, then the end date.',
+          start: 'Start',
+          end: 'End',
+          days: 'Day(s)',
+          clear: 'Clear',
+          booked: 'Booked',
+          selected: 'Selected'
+        },
+        details: {
+          title: '3. Your details',
+          subtitle: 'We will send your confirmation by email.',
+          firstName: 'First name',
+          lastName: 'Last name',
+          email: 'Email',
+          phone: 'Phone',
+          eventType: 'Event type',
+          selectEventType: 'Select a type',
+          services: 'Additional services',
+          servicesHint: 'Optional extras for your hall.',
+          submit: 'Confirm booking',
+          sending: 'Sending...'
+        },
+        summary: {
+          title: 'Your booking',
+          hall: 'Hall',
+          start: 'Start',
+          end: 'End',
+          days: 'Days',
+          pricePerDay: 'Price / day',
+          services: 'Services',
+          total: 'Estimated total',
+          empty: 'Choose a hall and dates to see the total.'
+        },
+        success: {
+          title: 'Booking received!',
+          text: 'Your request has been received. A confirmation email with a secure link has been sent to you.',
+          reference: 'Reference',
+          newBooking: 'New booking',
+          backHome: 'Back to home'
+        },
+        errors: {
+          loadHalls: 'Could not load halls',
+          loadCalendar: 'Could not load the calendar',
+          selectDates: 'Please choose your dates',
+          bookingFailed: 'Booking failed. Please try again.'
+        }
       },
       gallery: {
         items: {
