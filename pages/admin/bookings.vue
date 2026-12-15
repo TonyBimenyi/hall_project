@@ -329,7 +329,7 @@
     </div>
 
     <!-- Modals -->
-    <AdminAppModal v-model="showFormModal" :title="isEditing ? 'Modifier la réservation' : 'Nouvelle réservation'" width="760px">
+    <AdminAppModal v-model="showFormModal" :title="isEditing ? 'Modifier la réservation' : 'Nouvelle réservation'" width="900px">
       <form @submit.prevent="saveBooking" class="admin-form booking-form-shell">
         <div class="booking-form-hero">
           <div class="booking-form-hero-copy">
@@ -519,43 +519,118 @@
               </select>
             </div>
             <div v-if="form.booking_type === 'room'" class="form-group full">
-              <div class="room-selection-head">
-                <label class="form-label">Chambres</label>
-                <small>Sélectionnez une ou plusieurs chambres disponibles pour cette même réservation.</small>
-              </div>
-              <div class="room-selection-grid">
-                <label
-                  v-for="r in rooms"
-                  :key="`room-option-${r.id}`"
-                  :class="['room-option-card', { selected: isRoomSelected(r.id), unavailable: isRoomUnavailable(r.id), maintenance: String(r.status || '') === 'maintenance' }]"
-                >
-                  <input
-                    type="checkbox"
-                    class="room-option-input"
-                    :checked="isRoomSelected(r.id)"
-                    :disabled="isRoomUnavailable(r.id)"
-                    @change="toggleRoomSelection(r.id)"
-                  />
-                  <div class="room-option-check" aria-hidden="true">
-                    <i class="fas" :class="isRoomSelected(r.id) ? 'fa-check' : 'fa-plus'"></i>
-                  </div>
-                  <div class="room-option-main">
-                    <div class="room-option-top">
-                      <strong>{{ r.room_number }} - {{ r.name }}</strong>
-                      <span class="room-option-price">{{ formatMoney(r.price_per_night) }}/nuit</span>
+              <div class="room-picker">
+                <div class="room-picker-head">
+                  <div class="room-picker-intro">
+                    <span class="room-picker-icon"><i class="fas fa-door-open"></i></span>
+                    <div class="room-picker-copy">
+                      <div class="room-picker-title">
+                        <label class="form-label">Chambres</label>
+                        <span class="room-picker-count">{{ selectedRoomIds.length }}/{{ rooms.length }}</span>
+                      </div>
+                      <small>Sélectionnez une ou plusieurs chambres pour cette même réservation.</small>
                     </div>
-                    <div class="room-option-meta">
-                      <span class="room-option-type">{{ roomTypeLabel(r.room_type) }}</span>
-                      <span :class="['room-option-status', `status-${String(r.status || 'available')}`]">
+                  </div>
+                  <div class="room-picker-tools">
+                    <div class="room-filter" role="group" aria-label="Filtrer les chambres">
+                      <button
+                        type="button"
+                        :class="['room-filter-btn', { active: roomFilter === 'all' }]"
+                        @click="roomFilter = 'all'"
+                      >
+                        Toutes <span>{{ rooms.length }}</span>
+                      </button>
+                      <button
+                        type="button"
+                        :class="['room-filter-btn', { active: roomFilter === 'available' }]"
+                        @click="roomFilter = 'available'"
+                      >
+                        Disponibles <span>{{ availableRoomsCount }}</span>
+                      </button>
+                    </div>
+                    <button
+                      v-if="availableRoomsCount"
+                      type="button"
+                      class="room-select-all"
+                      @click="toggleAllAvailableRooms"
+                    >
+                      <i :class="allAvailableSelected ? 'fas fa-square-minus' : 'fas fa-check-double'"></i>
+                      {{ allAvailableSelected ? 'Tout décocher' : 'Tout cocher' }}
+                    </button>
+                  </div>
+                </div>
+
+                <div v-if="rooms.length && filteredRooms.length" class="room-picker-grid">
+                  <label
+                    v-for="r in filteredRooms"
+                    :key="`room-option-${r.id}`"
+                    :class="['room-tile', { selected: isRoomSelected(r.id), unavailable: isRoomUnavailable(r.id), maintenance: String(r.status || '') === 'maintenance' }]"
+                  >
+                    <input
+                      type="checkbox"
+                      class="room-tile-input"
+                      :checked="isRoomSelected(r.id)"
+                      :disabled="isRoomUnavailable(r.id)"
+                      @change="toggleRoomSelection(r.id)"
+                    />
+                    <span class="room-tile-top">
+                      <span class="room-tile-number">{{ r.room_number }}</span>
+                      <span class="room-tile-check" aria-hidden="true"><i class="fas fa-check"></i></span>
+                    </span>
+                    <span class="room-tile-name">{{ r.name }}</span>
+                    <span class="room-tile-tags">
+                      <span class="room-tile-type">{{ roomTypeLabel(r.room_type) }}</span>
+                      <span :class="['room-tile-status', roomStatusTone(r)]">
+                        <i class="room-tile-dot" aria-hidden="true"></i>
                         {{ isRoomUnavailable(r.id) ? 'Indisponible' : roomStatusLabel(r.status) }}
                       </span>
-                    </div>
-                    <small v-if="roomBookedDatesSummary(r.id)" class="room-option-booked-dates">
-                      {{ roomBookedDatesSummary(r.id) }}
+                    </span>
+                    <span class="room-tile-foot">
+                      <span class="room-tile-price">{{ formatMoney(r.price_per_night) }}</span>
+                      <span class="room-tile-unit">/ nuit</span>
+                    </span>
+                    <small v-if="roomBookedDatesSummary(r.id)" class="room-tile-booked">
+                      <i class="fas fa-calendar-xmark" aria-hidden="true"></i>
+                      <span>{{ roomBookedDatesSummary(r.id) }}</span>
                     </small>
-                    <small>{{ isRoomSelected(r.id) ? 'Chambre sélectionnée pour cette réservation.' : 'Cliquez pour sélectionner cette chambre.' }}</small>
+                  </label>
+                </div>
+
+                <div v-if="!rooms.length" class="room-picker-empty">
+                  <span class="room-picker-empty-icon"><i class="fas fa-bed"></i></span>
+                  <div>
+                    <strong>Aucune chambre enregistrée</strong>
+                    <small>Ajoutez des chambres depuis le module chambres pour les retrouver ici.</small>
                   </div>
-                </label>
+                </div>
+
+                <div v-else-if="!filteredRooms.length" class="room-picker-empty">
+                  <span class="room-picker-empty-icon"><i class="fas fa-moon"></i></span>
+                  <div>
+                    <strong>Aucune chambre disponible sur cette période</strong>
+                    <small>Affichez toutes les chambres pour consulter leurs disponibilités.</small>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm" @click="roomFilter = 'all'">Tout afficher</button>
+                </div>
+
+                <div v-if="selectedRooms.length" class="room-picker-selection">
+                  <span class="room-picker-selection-label"><i class="fas fa-check-double"></i> Sélection</span>
+                  <button
+                    v-for="room in selectedRooms"
+                    :key="`room-selected-${room.id}`"
+                    type="button"
+                    class="room-selected-chip"
+                    :title="`Retirer la chambre ${room.room_number}`"
+                    @click.prevent="deselectRoom(room.id)"
+                  >
+                    <strong>{{ room.room_number }}</strong>
+                    <span>{{ room.name }}</span>
+                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="room-selection-clear" @click="clearRoomSelection">
+                    Effacer
+                  </button>
+                </div>
               </div>
               <small class="form-hint" v-if="!selectedRoomIds.length">Choisissez au moins une chambre.</small>
               <small class="form-hint" v-else-if="selectedRoomIds.length > 1">Toutes les chambres sélectionnées resteront dans une seule réservation, avec une seule facture.</small>
@@ -1929,6 +2004,45 @@ const roomBookedDatesSummary = (roomId) => {
   if (conflicts.length === 1) return firstLabel
   return `${firstLabel} • +${conflicts.length - 1} autre(s) période(s)`
 }
+
+const roomFilter = ref('all')
+const availableRoomsCount = computed(() => rooms.value.filter(room => !isRoomUnavailable(room.id)).length)
+const filteredRooms = computed(() => {
+  const list = roomFilter.value === 'available'
+    ? rooms.value.filter(room => !isRoomUnavailable(room.id) || isRoomSelected(room.id))
+    : [...rooms.value]
+  return [...list].sort((a, b) => Number(isRoomUnavailable(a.id)) - Number(isRoomUnavailable(b.id)))
+})
+const allAvailableSelected = computed(() => {
+  const available = rooms.value.filter(room => !isRoomUnavailable(room.id))
+  return available.length > 0 && available.every(room => isRoomSelected(room.id))
+})
+const roomStatusTone = (room) => {
+  if (isRoomUnavailable(room.id)) return 'is-busy'
+  return {
+    available: 'is-free',
+    reserved: 'is-booked',
+    occupied: 'is-busy',
+    cleaning: 'is-clean',
+    maintenance: 'is-busy',
+  }[String(room.status || 'available')] || 'is-free'
+}
+const toggleAllAvailableRooms = () => {
+  form.value.rooms_selected = allAvailableSelected.value
+    ? []
+    : rooms.value.filter(room => !isRoomUnavailable(room.id)).map(room => String(room.id))
+  syncPrimaryRoomSelection()
+}
+const deselectRoom = (roomId) => {
+  const roomKey = String(roomId || '')
+  if (!roomKey) return
+  form.value.rooms_selected = selectedRoomIds.value.filter(id => id !== roomKey)
+  syncPrimaryRoomSelection()
+}
+const clearRoomSelection = () => {
+  form.value.rooms_selected = []
+  syncPrimaryRoomSelection()
+}
 const pruneUnavailableSelectedRooms = () => {
   if (form.value.booking_type !== 'room') return
   const next = selectedRoomIds.value.filter(roomId => !isRoomUnavailable(roomId))
@@ -2835,6 +2949,7 @@ const getBadgeClass = (status) => {
 
 const openAddModal = () => {
   isEditing.value = false
+  roomFilter.value = 'all'
   form.value = {
     ...createEmptyBookingForm(),
     hall: halls.value[0]?.id || null,
@@ -2852,6 +2967,7 @@ const openAddModal = () => {
 const editBooking = (booking) => {
   closeActions()
   isEditing.value = true
+  roomFilter.value = 'all'
   form.value = mapBookingToForm(booking)
   discountEnabled.value = canManageBookingDiscount.value && (Number(form.value.discount_amount || 0) > 0 || Boolean(String(form.value.discount_reason || '').trim()))
   selectedCustomer.value = booking?.customer && form.value.customer_kind !== 'organization'
@@ -3931,169 +4047,531 @@ const printReservationJeton = async (booking) => {
   margin-top: 0.85rem;
 }
 
-.room-selection-head {
+.room-picker {
+  padding: 1rem;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  box-shadow: 0 16px 34px -30px rgba(15, 23, 42, 0.45);
+}
+
+.room-picker-head {
   display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
   align-items: flex-start;
-  margin-bottom: 0.85rem;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.9rem;
+}
+
+.room-picker-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.room-picker-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0b1220 0%, #1e293b 100%);
+  color: #d4af37;
+  font-size: 0.9rem;
+  box-shadow: 0 10px 20px -14px rgba(2, 6, 23, 0.8);
+}
+
+.room-picker-copy {
+  display: grid;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.room-picker-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   flex-wrap: wrap;
 }
 
-.room-selection-head small {
+.room-picker-title .form-label {
+  margin: 0;
+}
+
+.room-picker-count {
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.16);
+  color: #8a6414;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.room-picker-copy small {
   color: #64748b;
+  font-size: 0.8rem;
   line-height: 1.45;
 }
 
-.room-selection-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.75rem;
+.room-picker-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-left: auto;
 }
 
-.room-option-card {
+.room-filter {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: #eef2f7;
+}
+
+.room-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.room-filter-btn span {
+  padding: 0.05rem 0.3rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.07);
+  color: inherit;
+  font-size: 0.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.room-filter-btn:hover {
+  color: #0f172a;
+}
+
+.room-filter-btn.active {
+  background: #0b1220;
+  color: #fefce8;
+  box-shadow: 0 10px 18px -12px rgba(2, 6, 23, 0.7);
+}
+
+.room-filter-btn.active span {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fde68a;
+}
+
+.room-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  background: rgba(212, 175, 55, 0.1);
+  color: #8a6414;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.room-select-all:hover {
+  background: rgba(212, 175, 55, 0.18);
+  border-color: #d4af37;
+  transform: translateY(-1px);
+}
+
+.room-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.6rem;
+}
+
+.room-tile {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.9rem;
-  align-items: flex-start;
-  min-height: 138px;
-  padding: 1rem;
-  border-radius: 20px;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  gap: 0.3rem;
+  align-content: start;
+  padding: 0.75rem 0.8rem 0.7rem;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
   cursor: pointer;
+  isolation: isolate;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
 
-.room-option-input {
+.room-tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(212, 175, 55, 0.6);
+  box-shadow: 0 18px 30px -24px rgba(15, 23, 42, 0.5);
+}
+
+.room-tile:focus-within {
+  outline: 2px solid rgba(212, 175, 55, 0.75);
+  outline-offset: 2px;
+}
+
+.room-tile-input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
 
-.room-option-check {
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 14px;
-  border: 1px solid #cbd5e1;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  color: #64748b;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-.room-option-card:hover {
-  transform: translateY(-1px);
-  border-color: rgba(59, 130, 246, 0.36);
-  box-shadow: 0 18px 30px rgba(59, 130, 246, 0.12);
-}
-
-.room-option-card.selected {
-  border-color: rgba(59, 130, 246, 0.68);
-  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
-  box-shadow: 0 20px 36px rgba(59, 130, 246, 0.16);
-}
-
-.room-option-card.selected .room-option-check {
-  border-color: rgba(59, 130, 246, 0.35);
-  background: linear-gradient(180deg, #93c5fd 0%, #60a5fa 100%);
-  color: #ffffff;
-}
-
-.room-option-card.unavailable {
-  opacity: 0.7;
-  cursor: not-allowed;
-  border-color: rgba(148, 163, 184, 0.2);
-  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-  box-shadow: none;
-}
-
-.room-option-card.maintenance {
-  border-color: #fecaca;
-}
-
-.room-option-main {
-  display: grid;
-  gap: 0.45rem;
-  min-width: 0;
-}
-
-.room-option-top {
+.room-tile-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.4rem;
 }
 
-.room-option-price {
-  color: #0f172a;
+.room-tile-number {
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 1.32rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: #0b1220;
+  font-variant-numeric: tabular-nums;
+}
+
+.room-tile-check {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(148, 163, 184, 0.7);
+  color: transparent;
+  font-size: 0.55rem;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.room-tile:hover .room-tile-check {
+  border-color: #d4af37;
+  color: rgba(212, 175, 55, 0.65);
+}
+
+.room-tile-name {
+  color: #334155;
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 600;
+  line-height: 1.35;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.room-option-meta {
+.room-tile-tags {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.35rem;
   flex-wrap: wrap;
 }
 
-.room-option-type,
-.room-option-status {
+.room-tile-type {
+  color: #64748b;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.room-tile-status {
   display: inline-flex;
   align-items: center;
-  padding: 0.35rem 0.7rem;
+  gap: 0.28rem;
+  padding: 0.12rem 0.42rem;
   border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-
-.room-option-type {
-  background: rgba(148, 163, 184, 0.12);
+  background: rgba(148, 163, 184, 0.14);
   color: #475569;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
-.room-option-main strong {
+.room-tile-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.room-tile-status.is-free {
+  background: rgba(34, 197, 94, 0.13);
+  color: #15803d;
+}
+
+.room-tile-status.is-booked {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+.room-tile-status.is-busy {
+  background: rgba(239, 68, 68, 0.13);
+  color: #b91c1c;
+}
+
+.room-tile-status.is-clean {
+  background: rgba(14, 165, 233, 0.13);
+  color: #0369a1;
+}
+
+.room-tile-foot {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  margin-top: 0.08rem;
+}
+
+.room-tile-price {
   color: #0f172a;
-  font-size: 1rem;
-  line-height: 1.45;
+  font-size: 0.82rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
-.room-option-main span,
-.room-option-main small {
-  color: #64748b;
+.room-tile-unit {
+  color: #94a3b8;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.room-tile-booked {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  color: #b91c1c;
+  font-size: 0.6rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.room-tile-booked i {
+  margin-top: 0.12rem;
+  font-size: 0.58rem;
+}
+
+.room-tile.selected {
+  border-color: rgba(212, 175, 55, 0.9);
+  background: linear-gradient(135deg, #0b1220 0%, #16233b 62%, #1e293b 100%);
+  box-shadow: 0 20px 34px -24px rgba(2, 6, 23, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.room-tile.selected:hover {
+  border-color: #f4d03f;
+}
+
+.room-tile.selected .room-tile-number {
+  color: #f4d03f;
+}
+
+.room-tile.selected .room-tile-name {
+  color: #f8fafc;
+}
+
+.room-tile.selected .room-tile-type {
+  color: #94a3b8;
+}
+
+.room-tile.selected .room-tile-price {
+  color: #fefce8;
+}
+
+.room-tile.selected .room-tile-unit {
+  color: #94a3b8;
+}
+
+.room-tile.selected .room-tile-status {
+  background: rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+}
+
+.room-tile.selected .room-tile-booked {
+  color: #fecaca;
+}
+
+.room-tile.selected .room-tile-check {
+  border-style: solid;
+  border-color: rgba(212, 175, 55, 0.9);
+  background: linear-gradient(135deg, #d4af37 0%, #f4d03f 100%);
+  color: #0b1220;
+  transform: scale(1.02);
+}
+
+.room-tile.unavailable {
+  cursor: not-allowed;
+  border-style: dashed;
+  border-color: rgba(148, 163, 184, 0.35);
+  background: repeating-linear-gradient(135deg, #f8fafc 0 8px, #f1f5f9 8px 16px);
+  box-shadow: none;
+}
+
+.room-tile.unavailable:hover {
+  transform: none;
+  border-color: rgba(148, 163, 184, 0.45);
+  box-shadow: none;
+}
+
+.room-tile.unavailable .room-tile-number {
+  color: #94a3b8;
+}
+
+.room-tile.unavailable .room-tile-name {
+  color: #94a3b8;
+}
+
+.room-tile.unavailable .room-tile-price {
+  color: #94a3b8;
+}
+
+.room-tile.unavailable .room-tile-check {
+  display: none;
+}
+
+.room-tile.maintenance {
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.room-picker-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.85rem;
+  border: 1px dashed rgba(148, 163, 184, 0.5);
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.room-picker-empty-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #eef2f7;
+  color: #94a3b8;
   font-size: 0.85rem;
 }
 
-.room-option-main small {
-  line-height: 1.5;
+.room-picker-empty strong {
+  display: block;
+  color: #334155;
+  font-size: 0.84rem;
 }
 
-.room-option-booked-dates {
+.room-picker-empty small {
+  display: block;
+  color: #64748b;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.room-picker-empty .btn {
+  margin-left: auto;
+}
+
+.room-picker-selection {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed rgba(148, 163, 184, 0.4);
+}
+
+.room-picker-selection-label {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.45rem 0.7rem;
-  border-radius: 12px;
-  background: rgba(254, 242, 242, 0.95);
-  border: 1px solid rgba(252, 165, 165, 0.55);
-  color: #b91c1c;
-  font-weight: 700;
+  margin-right: 0.15rem;
+  color: #8a6414;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
-.room-option-booked-dates::before {
-  content: "";
-  width: 7px;
-  height: 7px;
+.room-selected-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid rgba(212, 175, 55, 0.45);
   border-radius: 999px;
-  background: currentColor;
-  opacity: 0.8;
+  background: rgba(212, 175, 55, 0.12);
+  color: #0b1220;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.room-selected-chip strong {
+  font-weight: 800;
+}
+
+.room-selected-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #64748b;
+}
+
+.room-selected-chip i {
+  color: #94a3b8;
+  font-size: 0.55rem;
+}
+
+.room-selected-chip:hover {
+  border-color: rgba(185, 28, 28, 0.5);
+  background: rgba(239, 68, 68, 0.08);
+  color: #b91c1c;
+}
+
+.room-selected-chip:hover i {
+  color: #b91c1c;
+}
+
+.room-selection-clear {
+  margin-left: auto;
+  padding: 0.28rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #8a6414;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.room-selection-clear:hover {
+  background: rgba(185, 28, 28, 0.08);
+  color: #b91c1c;
 }
 
 .booking-total-banner {
@@ -5191,60 +5669,153 @@ html[data-admin-theme="dark"] .booking-form-section {
 
 html[data-admin-theme="dark"] .organization-booking-note,
 html[data-admin-theme="dark"] .organization-room-note,
-html[data-admin-theme="dark"] .room-option-card {
+html[data-admin-theme="dark"] .room-picker {
   border-color: rgba(51, 65, 85, 0.95);
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.78) 100%);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.76) 100%);
 }
 
 html[data-admin-theme="dark"] .organization-booking-note strong,
-html[data-admin-theme="dark"] .organization-room-note strong,
-html[data-admin-theme="dark"] .room-option-main strong {
+html[data-admin-theme="dark"] .organization-room-note strong {
   color: #f8fafc;
 }
 
 html[data-admin-theme="dark"] .organization-booking-note small,
 html[data-admin-theme="dark"] .organization-room-note small,
-html[data-admin-theme="dark"] .room-option-main span,
-html[data-admin-theme="dark"] .room-option-main small,
-html[data-admin-theme="dark"] .room-selection-head small {
+html[data-admin-theme="dark"] .room-picker-copy small {
   color: #cbd5e1;
 }
 
-html[data-admin-theme="dark"] .room-option-check {
-  border-color: rgba(71, 85, 105, 0.95);
+html[data-admin-theme="dark"] .room-picker-icon {
   background: rgba(30, 41, 59, 0.96);
-  color: #cbd5e1;
+  color: #f4d03f;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-html[data-admin-theme="dark"] .room-option-card.selected {
-  border-color: rgba(96, 165, 250, 0.68);
-  background: linear-gradient(180deg, rgba(30, 41, 59, 0.98) 0%, rgba(15, 23, 42, 0.92) 100%);
+html[data-admin-theme="dark"] .room-picker-count {
+  background: rgba(212, 175, 55, 0.18);
+  color: #f4d03f;
 }
 
-html[data-admin-theme="dark"] .room-option-card.selected .room-option-check {
-  border-color: rgba(96, 165, 250, 0.52);
-  background: linear-gradient(180deg, rgba(96, 165, 250, 0.9) 0%, rgba(59, 130, 246, 0.96) 100%);
-  color: #ffffff;
+html[data-admin-theme="dark"] .room-filter {
+  border-color: rgba(51, 65, 85, 0.95);
+  background: rgba(30, 41, 59, 0.9);
 }
 
-html[data-admin-theme="dark"] .room-option-card.unavailable {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.58) 100%);
+html[data-admin-theme="dark"] .room-filter-btn {
+  color: #cbd5e1;
 }
 
-html[data-admin-theme="dark"] .room-option-price {
-  color: #f8fafc;
-}
-
-html[data-admin-theme="dark"] .room-option-type {
-  background: rgba(148, 163, 184, 0.16);
+html[data-admin-theme="dark"] .room-filter-btn span {
+  background: rgba(255, 255, 255, 0.1);
   color: #e2e8f0;
 }
 
-html[data-admin-theme="dark"] .room-option-booked-dates {
-  background: rgba(127, 29, 29, 0.18);
-  border-color: rgba(248, 113, 113, 0.32);
-  color: #fecaca;
+html[data-admin-theme="dark"] .room-filter-btn:hover {
+  color: #f8fafc;
+}
+
+html[data-admin-theme="dark"] .room-filter-btn.active {
+  background: linear-gradient(135deg, #d4af37 0%, #f4d03f 100%);
+  color: #1b1305;
+  box-shadow: 0 10px 18px -12px rgba(2, 6, 23, 0.8);
+}
+
+html[data-admin-theme="dark"] .room-filter-btn.active span {
+  background: rgba(15, 23, 42, 0.18);
+  color: #1b1305;
+}
+
+html[data-admin-theme="dark"] .room-select-all {
+  border-color: rgba(212, 175, 55, 0.4);
+  background: rgba(212, 175, 55, 0.12);
+  color: #f4d03f;
+}
+
+html[data-admin-theme="dark"] .room-select-all:hover {
+  background: rgba(212, 175, 55, 0.2);
+}
+
+html[data-admin-theme="dark"] .room-tile {
+  border-color: rgba(51, 65, 85, 0.95);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(15, 23, 42, 0.8) 100%);
+}
+
+html[data-admin-theme="dark"] .room-tile-number,
+html[data-admin-theme="dark"] .room-tile-price {
+  color: #f8fafc;
+}
+
+html[data-admin-theme="dark"] .room-tile-name {
+  color: #cbd5e1;
+}
+
+html[data-admin-theme="dark"] .room-tile-type,
+html[data-admin-theme="dark"] .room-tile-unit {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .room-tile-check {
+  border-color: rgba(71, 85, 105, 0.95);
+}
+
+html[data-admin-theme="dark"] .room-tile:hover {
+  border-color: rgba(212, 175, 55, 0.6);
+}
+
+html[data-admin-theme="dark"] .room-tile.unavailable {
+  border-color: rgba(71, 85, 105, 0.6);
+  background: repeating-linear-gradient(135deg, rgba(15, 23, 42, 0.7) 0 8px, rgba(30, 41, 59, 0.55) 8px 16px);
+}
+
+html[data-admin-theme="dark"] .room-tile.unavailable:hover {
+  border-color: rgba(71, 85, 105, 0.6);
+}
+
+html[data-admin-theme="dark"] .room-tile.unavailable .room-tile-number,
+html[data-admin-theme="dark"] .room-tile.unavailable .room-tile-name,
+html[data-admin-theme="dark"] .room-tile.unavailable .room-tile-price {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .room-tile.selected {
+  border-color: rgba(212, 175, 55, 0.9);
+  background: linear-gradient(135deg, #0b1220 0%, #16233b 62%, #1e293b 100%);
+}
+
+html[data-admin-theme="dark"] .room-selected-chip {
+  border-color: rgba(212, 175, 55, 0.4);
+  background: rgba(212, 175, 55, 0.14);
+  color: #fefce8;
+}
+
+html[data-admin-theme="dark"] .room-selected-chip span {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .room-selection-clear {
+  color: #f4d03f;
+}
+
+html[data-admin-theme="dark"] .room-picker-empty {
+  border-color: rgba(71, 85, 105, 0.65);
+  background: rgba(15, 23, 42, 0.65);
+}
+
+html[data-admin-theme="dark"] .room-picker-empty strong {
+  color: #e2e8f0;
+}
+
+html[data-admin-theme="dark"] .room-picker-empty small {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .room-picker-empty-icon {
+  background: rgba(30, 41, 59, 0.9);
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .room-picker-selection {
+  border-color: rgba(71, 85, 105, 0.6);
 }
 
 html[data-admin-theme="dark"] .room-booking-note strong {
@@ -5370,19 +5941,73 @@ html[data-admin-theme="dark"] .selected-period-value {
     flex-direction: column;
     align-items: flex-start;
   }
-  .room-selection-grid {
+  .room-picker {
+    padding: 0.8rem;
+  }
+  .room-picker-head {
+    gap: 0.7rem;
+  }
+  .room-picker-tools {
+    width: 100%;
+  }
+  .room-filter {
+    flex: 1;
+  }
+  .room-filter-btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .room-select-all {
+    flex: 1;
+    justify-content: center;
+  }
+  .room-picker-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .room-tile {
+    padding: 0.58rem 0.62rem;
+    border-radius: 14px;
+  }
+  .room-tile-number {
+    font-size: 1.12rem;
+  }
+  .room-tile-name {
+    font-size: 0.76rem;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.3;
+  }
+  .room-tile-tags {
+    gap: 0.25rem;
+  }
+  .room-tile-type {
+    display: none;
+  }
+  .room-tile-status {
+    font-size: 0.54rem;
+    padding: 0.1rem 0.34rem;
+  }
+  .room-tile-price {
+    font-size: 0.74rem;
+  }
+  .room-tile-unit {
+    display: none;
+  }
+  .room-picker-empty {
+    flex-wrap: wrap;
+  }
+  .room-picker-empty .btn {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 340px) {
+  .room-picker-grid {
     grid-template-columns: 1fr;
-  }
-  .room-option-card {
-    grid-template-columns: 1fr;
-    min-height: unset;
-  }
-  .room-option-check {
-    width: 40px;
-    height: 40px;
-  }
-  .room-option-top {
-    flex-direction: column;
   }
 }
 
