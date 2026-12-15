@@ -1,131 +1,161 @@
 <template>
-  <section class="client-page">
-    <div class="container">
-      <ReusablePageHeader />
+  <div class="dash">
+    <ReusablePageHeader />
 
-      <!-- LOGIN GATE -->
-      <div v-if="!isLoggedIn" class="login-gate card">
-        <h2>{{ $t('dashboard.loginRequired') }}</h2>
-        <p>{{ $t('dashboard.loginText') }}</p>
-        <div class="login-actions">
-          <NuxtLink :to="localePath('/login')" class="btn btn-primary btn-sm">{{ $t('dashboard.signIn') }}</NuxtLink>
-          <NuxtLink :to="localePath('/register')" class="btn btn-outline btn-sm">{{ $t('dashboard.createAccount') }}</NuxtLink>
+    <!-- LOGIN GATE -->
+    <section v-if="!isLoggedIn" class="lv-section">
+      <div class="lv-container">
+        <div class="dash__gate" data-reveal>
+          <span class="dash__gate-icon"><i class="fas fa-key"></i></span>
+          <span class="lv-eyebrow">{{ $t('lux.dashboard.kicker') }}</span>
+          <h2 class="lv-h2">{{ $t('dashboard.loginRequired') }}</h2>
+          <p>{{ $t('dashboard.loginText') }}</p>
+          <div class="dash__gate-actions">
+            <NuxtLink :to="localePath('/login')" class="lv-btn lv-btn--primary">
+              {{ $t('dashboard.signIn') }}
+              <i class="fas fa-arrow-right"></i>
+            </NuxtLink>
+            <NuxtLink :to="localePath('/register')" class="lv-btn lv-btn--outline">
+              {{ $t('dashboard.createAccount') }}
+            </NuxtLink>
+          </div>
         </div>
       </div>
+    </section>
 
-      <!-- DASHBOARD -->
-      <template v-else>
-        <div class="head-row">
-          <div>
-            <h2 class="page-title">{{ $t('dashboard.hello', { name: displayName }) }}</h2>
-            <p class="page-subtitle">{{ $t('dashboard.subtitle') }}</p>
+    <!-- DASHBOARD -->
+    <template v-else>
+      <section class="lv-section dash__hero">
+        <div class="lv-container dash__hero-inner">
+          <div data-reveal>
+            <span class="lv-eyebrow">{{ $t('lux.dashboard.kicker') }}</span>
+            <h2 class="lv-h2 dash__title">{{ $t('lux.dashboard.welcome') }}, {{ displayName }}</h2>
+            <p class="lv-lead">{{ $t('dashboard.subtitle') }}</p>
           </div>
-
-          <NuxtLink :to="localePath('/book')" class="btn btn-primary">{{ $t('dashboard.newBooking') }}</NuxtLink>
-        </div>
-
-        <!-- STATS -->
-        <div class="stats-grid">
-          <article class="card stat-card">
-            <span class="label">{{ $t('dashboard.myBookings') }}</span>
-            <strong>{{ displayBookingsCount }}</strong>
-          </article>
-
-          <article class="card stat-card">
-            <span class="label">{{ $t('dashboard.pending') }}</span>
-            <strong>{{ displayPendingCount }}</strong>
-          </article>
-
-          <article class="card stat-card">
-            <span class="label">{{ $t('dashboard.confirmed') }}</span>
-            <strong>{{ displayConfirmedCount }}</strong>
-          </article>
-
-          <article class="card stat-card">
-            <span class="label">{{ $t('dashboard.totalAmount') }}</span>
-            <strong>{{ formatMoney(displayTotalAmount) }}</strong>
-          </article>
-        </div>
-
-        <!-- TABLE -->
-        <div class="card table-card">
-          <div class="table-head">
-            <h3>{{ $t('dashboard.history') }}</h3>
-            <button class="btn btn-outline btn-sm" @click="fetchBookings">
-              {{ $t('dashboard.refresh') }}
-            </button>
-          </div>
-
-          <div class="table-wrap">
-            <table class="admin-table">
-              <thead>
-                <tr>
-                  <th>{{ $t('dashboard.table.reference') }}</th>
-                  <th>{{ $t('dashboard.table.event') }}</th>
-                  <th>{{ $t('dashboard.table.period') }}</th>
-                  <th>{{ $t('dashboard.table.amount') }}</th>
-                  <th>{{ $t('dashboard.table.status') }}</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                <tr v-for="booking in myBookings" :key="booking.id">
-                  <td>#LV-{{ booking.id }}</td>
-                  <td>{{ eventTypeText(booking.event_type) }}</td>
-                  <td>{{ booking.start_date }} → {{ booking.end_date }}</td>
-                  <td>{{ formatMoney(booking.total_price) }}</td>
-                  <td>
-                    <span class="badge" :class="statusClass(booking.status)">
-                      {{ statusText(booking.status) }}
-                    </span>
-                  </td>
-                </tr>
-
-                <tr v-if="!loading && myBookings.length === 0">
-                  <td colspan="5" class="empty">{{ $t('dashboard.empty') }}</td>
-                </tr>
-
-                <tr v-if="loading">
-                  <td colspan="5" class="empty">{{ $t('dashboard.loading') }}</td>
-                </tr>
-              </tbody>
-            </table>
+          <div class="dash__hero-actions" data-reveal style="--reveal-delay: 0.08s">
+            <NuxtLink :to="localePath('/book')" class="lv-btn lv-btn--primary">
+              {{ $t('dashboard.newBooking') }}
+              <i class="fas fa-arrow-right"></i>
+            </NuxtLink>
           </div>
         </div>
+      </section>
 
-        <div class="card table-card">
-          <div class="table-head">
-            <h3>{{ $t('dashboard.security') }}</h3>
+      <section class="dash__body">
+        <div class="lv-container">
+          <!-- STATS -->
+          <div class="dash__stats">
+            <article
+              v-for="(stat, index) in stats"
+              :key="stat.label"
+              class="dash__stat"
+              data-reveal
+              :style="{ '--reveal-delay': `${index * 0.06}s` }"
+            >
+              <span class="dash__stat-icon"><i :class="stat.icon"></i></span>
+              <span class="dash__stat-label">{{ stat.label }}</span>
+              <strong>{{ stat.value }}</strong>
+            </article>
           </div>
-          <p class="security-subtitle">
-            {{ $t('dashboard.securitySubtitle') }}
-          </p>
 
-          <div class="security-form">
-            <div class="security-grid">
-              <div class="security-field">
-                <label>{{ $t('dashboard.newPassword') }}</label>
-                <input type="password" v-model="newPassword" :placeholder="$t('dashboard.minChars')" />
+          <!-- BOOKINGS -->
+          <div class="dash__panel" data-reveal>
+            <div class="dash__panel-head">
+              <div>
+                <span class="lv-eyebrow">{{ $t('dashboard.history') }}</span>
+                <h3>{{ $t('dashboard.myBookings') }}</h3>
               </div>
-
-              <div class="security-field">
-                <label>{{ $t('dashboard.confirmPassword') }}</label>
-                <input type="password" v-model="confirmPassword" :placeholder="$t('dashboard.repeatPassword')" />
-              </div>
+              <button type="button" class="lv-btn lv-btn--outline lv-btn--sm" @click="fetchBookings">
+                <i class="fas fa-rotate"></i>
+                {{ $t('dashboard.refresh') }}
+              </button>
             </div>
 
-            <p v-if="passwordError" class="field-error">{{ passwordError }}</p>
+            <div class="dash__table-wrap">
+              <table class="dash-table">
+                <thead>
+                  <tr>
+                    <th>{{ $t('dashboard.table.reference') }}</th>
+                    <th>{{ $t('dashboard.table.event') }}</th>
+                    <th>{{ $t('dashboard.table.period') }}</th>
+                    <th>{{ $t('dashboard.table.amount') }}</th>
+                    <th>{{ $t('dashboard.table.status') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="booking in myBookings" :key="booking.id">
+                    <td><span class="dash-table__ref">#LV-{{ booking.id }}</span></td>
+                    <td>{{ eventTypeText(booking.event_type) }}</td>
+                    <td>{{ booking.start_date }} → {{ booking.end_date }}</td>
+                    <td>{{ formatMoney(booking.total_price) }}</td>
+                    <td>
+                      <span class="dash__status" :class="`is-${statusClass(booking.status)}`">
+                        {{ statusText(booking.status) }}
+                      </span>
+                    </td>
+                  </tr>
 
-            <div class="security-actions">
-              <button class="btn btn-primary btn-sm" @click="setPassword" :disabled="passwordLoading">
+                  <tr v-if="!loading && myBookings.length === 0">
+                    <td colspan="5">
+                      <div class="dash__empty">
+                        <i class="fas fa-calendar-plus"></i>
+                        <p>{{ $t('lux.dashboard.noBookings') }}</p>
+                        <NuxtLink :to="localePath('/book')" class="lv-link">
+                          {{ $t('lux.dashboard.cta') }}
+                          <i class="fas fa-arrow-right"></i>
+                        </NuxtLink>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <tr v-if="loading">
+                    <td colspan="5">
+                      <div class="dash__empty">
+                        <span class="dash__spinner"></span>
+                        <p>{{ $t('dashboard.loading') }}</p>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- SECURITY -->
+          <div class="dash__panel dash__panel--security" data-reveal>
+            <div class="dash__security-copy">
+              <span class="lv-eyebrow">{{ $t('lux.dashboard.account') }}</span>
+              <h3>{{ $t('dashboard.security') }}</h3>
+              <p>{{ $t('dashboard.securitySubtitle') }}</p>
+            </div>
+
+            <div class="dash__security-form">
+              <label class="lv-field">
+                <span>{{ $t('dashboard.newPassword') }}</span>
+                <input v-model="newPassword" class="lv-input" type="password" :placeholder="$t('dashboard.minChars')" />
+              </label>
+              <label class="lv-field">
+                <span>{{ $t('dashboard.confirmPassword') }}</span>
+                <input v-model="confirmPassword" class="lv-input" type="password" :placeholder="$t('dashboard.repeatPassword')" />
+              </label>
+
+              <p v-if="passwordError" class="dash__error">{{ passwordError }}</p>
+
+              <button
+                type="button"
+                class="lv-btn lv-btn--primary"
+                :disabled="passwordLoading"
+                @click="setPassword"
+              >
                 {{ passwordLoading ? $t('dashboard.saving') : $t('dashboard.save') }}
+                <i class="fas fa-arrow-right"></i>
               </button>
             </div>
           </div>
         </div>
-      </template>
-    </div>
-  </section>
+      </section>
+    </template>
+  </div>
 </template>
 
 <script setup>
@@ -204,6 +234,13 @@ const displayName = computed(() => {
   const safeLast = last ? last.charAt(0).toUpperCase() + last.slice(1) : ''
   return `${safeFirst} ${safeLast}`.trim()
 })
+
+const stats = computed(() => [
+  { icon: 'fas fa-calendar-check', label: t('dashboard.myBookings'), value: displayBookingsCount.value },
+  { icon: 'fas fa-hourglass-half', label: t('dashboard.pending'), value: displayPendingCount.value },
+  { icon: 'fas fa-circle-check', label: t('dashboard.confirmed'), value: displayConfirmedCount.value },
+  { icon: 'fas fa-coins', label: t('dashboard.totalAmount'), value: formatMoney(displayTotalAmount.value) }
+])
 
 const statusClass = (status) => {
   if (status === 'confirmed') return 'success'
@@ -285,187 +322,337 @@ onMounted(() => {
   if (isLoggedIn.value) fetchBookings()
 })
 </script>
+
 <style scoped>
-.client-page {
-  background: #f8fafc;
-  min-height: 100vh;
-  padding: 5rem 0 3rem;
+.dash {
+  background: var(--lv-cream);
 }
 
-.container {
-  max-width: 1160px;
-  margin: 0 auto;
-  padding: 0 1rem;
-}
-
-.head-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 1.5rem;
-  color: #0f172a;
-}
-
-.page-subtitle {
-  margin-top: .2rem;
-  color: #64748b;
-}
-
-.stats-grid {
+/* Gate ------------------------------------------------------------------- */
+.dash__gate {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
   gap: 1rem;
-  margin-bottom: 1rem;
+  max-width: 620px;
+  margin-inline: auto;
+  padding: clamp(2.5rem, 6vw, 4rem);
+  text-align: center;
+  border-radius: 26px;
+  background: #fff;
+  border: 1px solid var(--lv-line-soft);
+  box-shadow: var(--lv-shadow);
 }
 
-.stat-card {
-  border: 1px solid #e2e8f0;
-  box-shadow: none;
-}
-
-.stat-card .label {
-  color: #64748b;
-  font-size: .84rem;
-}
-
-.stat-card strong {
-  display: block;
-  margin-top: .4rem;
-  color: #0f172a;
-  font-size: 1.35rem;
-}
-
-.table-card {
-  border: 1px solid #e2e8f0;
-  box-shadow: none;
-  padding: 1rem;
-}
-
-.table-head {
-  display: flex;
+.dash__gate-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: .8rem;
+  justify-content: center;
+  background: var(--lv-ink);
+  color: var(--lv-gold-light);
+  font-size: 1.2rem;
+  margin-bottom: 0.4rem;
 }
 
-.table-head h3 {
-  margin: 0;
-  font-size: 1.1rem;
+.dash__gate p {
+  color: var(--lv-muted);
+  max-width: 44ch;
+  line-height: 1.75;
 }
 
-.table-wrap {
-  overflow-x: auto;
-}
-
-.login-gate {
-  border: 1px solid #e2e8f0;
-  box-shadow: none;
-  padding: 1.2rem;
-  margin-bottom: 1rem;
-}
-
-.login-gate h2 {
-  margin: 0 0 .4rem;
-  font-size: 1.1rem;
-}
-
-.login-gate p {
-  color: #64748b;
-  margin: 0 0 .75rem;
-}
-
-.login-actions {
+.dash__gate-actions {
   display: flex;
-  gap: .6rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7rem;
+  margin-top: 0.6rem;
+}
+
+/* Hero ------------------------------------------------------------------- */
+.dash__hero {
+  padding-bottom: clamp(2rem, 4vw, 3rem);
+}
+
+.dash__hero-inner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
   flex-wrap: wrap;
 }
 
-.empty {
-  text-align: center;
-  color: #94a3b8;
-  padding: 1rem;
-}
-
-.security-subtitle {
-  margin: 0 0 0.9rem;
-  color: #64748b;
-  font-size: 0.95rem;
-  line-height: 1.35;
-}
-
-.security-form {
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  background: #ffffff;
-  padding: 1rem;
-}
-
-.security-grid {
+.dash__hero-inner > div:first-child {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 0.9rem;
 }
 
-.security-field label {
-  display: block;
-  font-size: 0.82rem;
-  font-weight: 800;
-  color: #334155;
-  margin-bottom: 0.4rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+.dash__title {
+  font-size: clamp(2.2rem, 4.4vw, 3.5rem);
 }
 
-.security-field input {
-  width: 100%;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 0.75rem 0.9rem;
-  outline: none;
-  background: #fff;
-}
-
-.security-field input:focus {
-  border-color: #cbd5e1;
-  box-shadow: 0 0 0 4px rgba(226, 232, 240, 0.7);
-}
-
-.security-actions {
+.dash__hero-actions {
   display: flex;
-  justify-content: flex-end;
-  margin-top: 0.9rem;
+  gap: 0.7rem;
 }
 
-.field-error {
-  margin: 0.75rem 0 0;
-  color: #b91c1c;
+/* Body ------------------------------------------------------------------- */
+.dash__body {
+  padding-bottom: clamp(4rem, 8vw, 7rem);
+}
+
+.dash__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 1.2rem;
+}
+
+.dash__stat {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  padding: 1.4rem;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--lv-line-soft);
+  transition: transform 0.4s var(--lv-ease), box-shadow 0.4s var(--lv-ease);
+}
+
+.dash__stat:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--lv-shadow-soft);
+}
+
+.dash__stat-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lv-cream-2);
+  color: var(--lv-gold-dark);
+  font-size: 0.8rem;
+  margin-bottom: 0.3rem;
+}
+
+.dash__stat-label {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lv-muted);
+}
+
+.dash__stat strong {
+  font-family: var(--lv-serif);
+  font-size: clamp(1.7rem, 2.6vw, 2.3rem);
+  font-weight: 600;
+  color: var(--lv-ink);
+  line-height: 1;
+  word-break: break-word;
+}
+
+/* Panels ----------------------------------------------------------------- */
+.dash__panel {
+  padding: clamp(1.4rem, 3vw, 2rem);
+  border-radius: 22px;
+  background: #fff;
+  border: 1px solid var(--lv-line-soft);
+  box-shadow: var(--lv-shadow-soft);
+  margin-bottom: 1.2rem;
+}
+
+.dash__panel-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.2rem;
+}
+
+.dash__panel-head > div {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.dash__panel-head h3 {
+  font-size: 1.8rem;
+}
+
+.dash-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dash-table th {
+  text-align: left;
+  padding: 0.8rem 0.9rem;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lv-muted);
+  border-bottom: 1px solid var(--lv-line);
+  white-space: nowrap;
+}
+
+.dash-table td {
+  padding: 1rem 0.9rem;
+  font-size: 0.86rem;
+  color: var(--lv-text);
+  border-bottom: 1px solid var(--lv-line-soft);
+  white-space: nowrap;
+}
+
+.dash-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.dash-table tbody tr {
+  transition: background 0.25s ease;
+}
+
+.dash-table tbody tr:hover {
+  background: var(--lv-cream);
+}
+
+.dash-table__ref {
+  font-weight: 800;
+  color: var(--lv-ink);
+  letter-spacing: 0.04em;
+}
+
+.dash__table-wrap {
+  overflow-x: auto;
+}
+
+.dash__status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dash__status.is-success {
+  background: rgba(31, 122, 90, 0.12);
+  color: #1f7a5a;
+}
+
+.dash__status.is-warning {
+  background: rgba(180, 138, 82, 0.16);
+  color: var(--lv-gold-dark);
+}
+
+.dash__status.is-danger {
+  background: rgba(180, 60, 50, 0.12);
+  color: #a53c32;
+}
+
+.dash__status.is-info {
+  background: rgba(45, 90, 140, 0.12);
+  color: #2d5a8c;
+}
+
+.dash__empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--lv-muted);
+}
+
+.dash__empty i {
+  font-size: 1.6rem;
+  color: var(--lv-gold);
+}
+
+.dash__spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--lv-line);
+  border-top-color: var(--lv-gold);
+  animation: dash-spin 0.8s linear infinite;
+}
+
+@keyframes dash-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Security --------------------------------------------------------------- */
+.dash__panel--security {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(1.5rem, 4vw, 3rem);
+  background: var(--lv-cream-2);
+  box-shadow: none;
+}
+
+.dash__security-copy {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+}
+
+.dash__security-copy h3 {
+  font-size: 1.9rem;
+}
+
+.dash__security-copy p {
+  color: var(--lv-muted);
+  font-size: 0.88rem;
+  line-height: 1.8;
+}
+
+.dash__security-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  align-content: start;
+}
+
+.dash__security-form .lv-btn,
+.dash__error {
+  grid-column: 1 / -1;
+}
+
+.dash__security-form .lv-btn {
+  justify-self: start;
+  margin-top: 0.3rem;
+}
+
+.dash__error {
+  color: #a53c32;
+  font-size: 0.8rem;
   font-weight: 700;
-  font-size: 0.9rem;
 }
 
-@media (max-width: 960px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
+/* Responsive ------------------------------------------------------------- */
+@media (max-width: 1000px) {
+  .dash__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .head-row {
-    flex-direction: column;
-    align-items: flex-start;
+  .dash__panel--security {
+    grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 560px) {
-  .stats-grid {
+@media (max-width: 600px) {
+  .dash__stats {
     grid-template-columns: 1fr;
   }
 
-  .security-grid {
+  .dash__security-form {
     grid-template-columns: 1fr;
   }
 }

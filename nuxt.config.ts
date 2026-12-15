@@ -901,18 +901,24 @@ export default defineNuxtConfig({
           href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap"
         }
       ],
+      script: [
+        { innerHTML: "document.documentElement.classList.add('lv-reveal-ready')" }
+      ],
     },
   },
   runtimeConfig: {
     public: {
-      apiBase: "http://127.0.0.1:8000/api/",
+      // apiBase: "http://127.0.0.1:8000/api/",
       // apiBase: "https://api.labertha-villa.com/api/", 
-      // apiBase: "https://testapi.labertha-villa.com/Bapi/",
+      apiBase: "https://testapi.labertha-villa.com/api/",
+      // Set to false (or NUXT_PUBLIC_MAINTENANCE_MODE=false) to reopen the site.
+      maintenanceMode: true,
     },
   },
 
   css: [
     "@/assets/css/main.css",
     "@/assets/css/components.css",
+    "@/assets/css/client.css",
   ],
 })

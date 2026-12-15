@@ -298,6 +298,7 @@ import { notify } from '~/composables/useNotification'
 
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
+const route = useRoute()
 const { formatNumberSpaces } = useMoney()
 
 const weekdays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
@@ -306,7 +307,7 @@ const hallImages = [
   'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=600&q=80',
   'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=600&q=80',
   'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1472653525502-fcd1b145f002?auto=format&fit=crop&w=600&q=80'
+  'https://images.unsplash.com/photo-1431540015161-0bf868a2d407?auto=format&fit=crop&w=600&q=80'
 ]
 
 const maxServices = 3
@@ -489,11 +490,28 @@ const selectHall = (hall) => {
   selectedHallId.value = hall.id
 }
 
-watch(selectedHallId, () => {
+const pendingRange = ref(null)
+
+const parseQueryDate = (value) => {
+  if (!value || typeof value !== 'string') return null
+  const date = new Date(`${value}T00:00:00`)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+watch(selectedHallId, async () => {
   rangeStart.value = null
   rangeEnd.value = null
   form.additional_services_selected = []
-  fetchCalendar()
+  await fetchCalendar()
+
+  if (pendingRange.value) {
+    const { start, end } = pendingRange.value
+    pendingRange.value = null
+    if (start && end && end >= start && !hasConflict(start, end)) {
+      rangeStart.value = start
+      rangeEnd.value = end
+    }
+  }
 })
 
 const hasConflict = (start, end) => {
@@ -625,7 +643,20 @@ const startNew = () => {
 }
 
 onMounted(async () => {
+  const start = parseQueryDate(route.query.start)
+  const end = parseQueryDate(route.query.end)
+  if (start && end && end >= start) pendingRange.value = { start, end }
+
   await fetchHalls()
+
+  const hallQuery = route.query.hall
+  if (hallQuery) {
+    const match = halls.value.find((hall) => String(hall.id) === String(hallQuery))
+    if (match) selectedHallId.value = match.id
+  } else if (halls.value.length === 1) {
+    selectedHallId.value = halls.value[0].id
+  }
+
   if (localStorage.getItem('access_token')) await fetchMe()
 })
 </script>

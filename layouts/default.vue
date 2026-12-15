@@ -1,28 +1,32 @@
 <template>
-  <div class="default-layout">
-    <NuxtLoadingIndicator color="#d4af37" :height="3" />
+  <div class="client-site">
+    <NuxtLoadingIndicator color="#b48a52" :height="3" />
     <AppClientNavBar />
-    <section class="main-content">
+    <main class="client-main">
       <slot />
-    </section>
+    </main>
     <Notification />
     <AppClientFooter />
   </div>
 </template>
 
-<style scoped>
-.default-layout {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: #f8fafc;
-}
+<script setup>
+onMounted(() => {
+  if (typeof document !== 'undefined') {
+    document.documentElement.style.scrollBehavior = 'smooth'
+  }
+})
 
-.main-content {
-  flex: 1;
-  margin-top: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  min-height: auto;
+onBeforeUnmount(() => {
+  if (typeof document !== 'undefined') {
+    document.documentElement.style.scrollBehavior = ''
+  }
+})
+</script>
+
+<style scoped>
+.client-main {
+  min-height: 70vh;
+  padding: 0;
 }
 </style>

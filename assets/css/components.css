@@ -195,6 +195,15 @@ html[data-admin-theme="dark"] .summary-icon { opacity: 0.9; }
   .admin-head-btn .btn-label {
     display: none;
   }
+
+  /* Remove FAB-style add buttons from mobile admin headers. */
+  .admin-head-btn:has(i.fa-plus),
+  .admin-head-btn:has(i.fa-user-plus),
+  .admin-head-btn:has(i.fa-circle-plus),
+  .admin-head-btn:has(i.fa-plus-circle),
+  .admin-head-btn:has(i.fa-square-plus) {
+    display: none;
+  }
 }
 
 html[data-admin-theme="dark"] .layout .content,

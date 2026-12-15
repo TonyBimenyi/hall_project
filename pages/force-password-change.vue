@@ -1,37 +1,75 @@
 <template>
   <section class="force-page">
-    <div class="force-shell">
-      <div class="brand-panel">
-        <span class="eyebrow">Accès Sécurisé</span>
-        <h1>Créer un nouveau mot de passe</h1>
-        <p>
-          Votre compte a été créé avec un mot de passe temporaire. Définissez un nouveau mot de passe sécurisé pour continuer.
-        </p>
-      </div>
+    <div class="lv-container force-wrap">
+      <div class="force-shell">
+        <aside class="force-aside">
+          <div class="force-aside__bg"></div>
+          <div class="force-aside__veil"></div>
+          <div class="force-aside__inner">
+            <span class="lv-eyebrow">Accès sécurisé</span>
+            <h1>Créer un nouveau mot de passe</h1>
+            <p>
+              Votre compte a été créé avec un mot de passe temporaire. Définissez un nouveau mot de passe
+              sécurisé pour continuer.
+            </p>
 
-      <div class="form-card">
-        <div class="form-head">
-          <h2>Première connexion</h2>
-          <p>Confirmez votre nouveau mot de passe pour activer votre accès au tableau de bord.</p>
+            <ul class="force-aside__list">
+              <li><i class="fas fa-shield-halved"></i> Minimum 8 caractères</li>
+              <li><i class="fas fa-lock"></i> Un mot de passe unique</li>
+              <li><i class="fas fa-arrow-right"></i> Accès immédiat au tableau de bord</li>
+            </ul>
+          </div>
+        </aside>
+
+        <div class="force-card">
+          <div class="force-card__head">
+            <span class="force-card__icon"><i class="fas fa-key"></i></span>
+            <div>
+              <h2>Première connexion</h2>
+              <p>Confirmez votre nouveau mot de passe pour activer votre accès au tableau de bord.</p>
+            </div>
+          </div>
+
+          <div class="force-card__form">
+            <label class="lv-field">
+              <span>Créer un nouveau mot de passe</span>
+              <input
+                v-model="password"
+                class="lv-input"
+                type="password"
+                required
+                placeholder="Minimum 8 caractères"
+                autocomplete="new-password"
+              />
+            </label>
+
+            <label class="lv-field">
+              <span>Confirmer le mot de passe</span>
+              <input
+                v-model="confirmPassword"
+                class="lv-input"
+                type="password"
+                required
+                placeholder="Répétez votre mot de passe"
+                autocomplete="new-password"
+                @keyup.enter="submit"
+              />
+            </label>
+
+            <p v-if="errorMessage" class="force-card__error">
+              <i class="fas fa-circle-exclamation"></i>
+              {{ errorMessage }}
+            </p>
+
+            <button class="lv-btn lv-btn--primary force-card__submit" :disabled="loading" @click="submit">
+              <span v-if="loading" class="force-card__spinner"></span>
+              <template v-else>
+                {{ 'Continuer vers le tableau de bord' }}
+                <i class="fas fa-arrow-right"></i>
+              </template>
+            </button>
+          </div>
         </div>
-
-        <div class="form-grid">
-          <label class="field">
-            <span>Créer un nouveau mot de passe</span>
-            <input v-model="password" type="password" required placeholder="Minimum 8 caractères" />
-          </label>
-
-          <label class="field">
-            <span>Confirmer le mot de passe</span>
-            <input v-model="confirmPassword" type="password" required placeholder="Répétez votre mot de passe" />
-          </label>
-        </div>
-
-        <p v-if="errorMessage" class="error-text">{{ errorMessage }}</p>
-
-        <button class="btn btn-primary submit-btn" :class="{ 'is-loading': loading }" :disabled="loading" @click="submit">
-          {{ loading ? 'Enregistrement...' : 'Continuer vers le tableau de bord' }}
-        </button>
       </div>
     </div>
   </section>
@@ -103,135 +141,200 @@ const submit = async () => {
 <style scoped>
 .force-page {
   min-height: 100vh;
-  padding: 2rem 1rem;
   display: grid;
-  place-items: center;
-  background:
-    radial-gradient(circle at top right, rgba(212, 175, 55, 0.14), transparent 28%),
-    linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+  align-items: center;
+  padding: clamp(6rem, 10vw, 9rem) 0 clamp(3rem, 7vw, 5rem);
+  background: var(--lv-cream);
+}
+
+.force-wrap {
+  display: flex;
+  justify-content: center;
 }
 
 .force-shell {
   width: 100%;
-  max-width: 980px;
+  max-width: 1000px;
   display: grid;
-  grid-template-columns: 1fr 1.05fr;
-  background: rgba(255, 255, 255, 0.84);
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  border-radius: 32px;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  border-radius: 28px;
   overflow: hidden;
-  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.08);
-  backdrop-filter: blur(14px);
+  background: #fff;
+  border: 1px solid var(--lv-line-soft);
+  box-shadow: 0 50px 110px -60px rgba(20, 33, 28, 0.6);
 }
 
-.brand-panel {
-  padding: 3rem;
-  background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
-  color: #fff;
+/* Aside ------------------------------------------------------------------ */
+.force-aside {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  overflow: hidden;
+  background: var(--lv-ink);
+  color: var(--lv-cream);
 }
 
-.eyebrow {
+.force-aside__bg {
+  position: absolute;
+  inset: 0;
+  background: url('https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1100&q=82') center / cover;
+  opacity: 0.4;
+  transform: scale(1.04);
+}
+
+.force-aside__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, rgba(10, 18, 15, 0.6), rgba(10, 18, 15, 0.92));
+}
+
+.force-aside__inner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  padding: clamp(1.8rem, 3.5vw, 2.8rem);
+}
+
+.force-aside .lv-eyebrow {
+  color: var(--lv-gold-light);
+}
+
+.force-aside h1 {
+  color: var(--lv-cream);
+  font-size: clamp(1.9rem, 3.2vw, 2.5rem);
+  line-height: 1.05;
+  max-width: 14ch;
+}
+
+.force-aside p {
+  color: rgba(250, 247, 241, 0.68);
+  font-size: 0.88rem;
+  line-height: 1.75;
+  max-width: 38ch;
+}
+
+.force-aside__list {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 0.8rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgba(250, 247, 241, 0.14);
+}
+
+.force-aside__list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(250, 247, 241, 0.66);
+}
+
+.force-aside__list i {
+  color: var(--lv-gold-light);
+  font-size: 0.66rem;
+}
+
+/* Card ------------------------------------------------------------------- */
+.force-card {
+  padding: clamp(1.8rem, 4vw, 3rem);
+  display: grid;
+  align-content: center;
+  gap: 1.6rem;
+  background: #fff;
+}
+
+.force-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.force-card__icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
-  width: fit-content;
-  padding: 0.45rem 0.8rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #f8fafc;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.76rem;
+  justify-content: center;
+  background: var(--lv-cream-2);
+  color: var(--lv-gold-dark);
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.force-card__head h2 {
+  font-size: clamp(1.5rem, 2.4vw, 1.9rem);
+  line-height: 1.1;
+}
+
+.force-card__head p {
+  margin-top: 0.4rem;
+  color: var(--lv-muted);
+  font-size: 0.86rem;
+  line-height: 1.7;
+}
+
+.force-card__form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.force-card__error {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #a53c32;
+  font-size: 0.8rem;
   font-weight: 700;
 }
 
-.brand-panel h1 {
-  margin: 1rem 0 0.75rem;
-  font-size: clamp(2rem, 4vw, 3rem);
-  line-height: 1.05;
+.force-card__error i {
+  font-size: 0.75rem;
 }
 
-.brand-panel p {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.78);
-  line-height: 1.6;
-  max-width: 28rem;
-}
-
-.form-card {
-  padding: 3rem;
-  background: rgba(255, 255, 255, 0.92);
-}
-
-.form-head h2 {
-  margin: 0;
-  font-size: 1.5rem;
-  color: #0f172a;
-}
-
-.form-head p {
-  margin: 0.45rem 0 0;
-  color: #64748b;
-  line-height: 1.6;
-}
-
-.form-grid {
-  display: grid;
-  gap: 1rem;
-  margin: 2rem 0 1rem;
-}
-
-.field {
-  display: grid;
-  gap: 0.55rem;
-}
-
-.field span {
-  font-size: 0.84rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #334155;
-}
-
-.field input {
+.force-card__submit {
   width: 100%;
-  min-height: 54px;
-  border-radius: 16px;
-  border: 1px solid #dbe4f0;
-  padding: 0 1rem;
-  background: #fff;
-  color: #0f172a;
+  margin-top: 0.3rem;
 }
 
-.field input:focus {
-  outline: none;
-  border-color: #d4af37;
-  box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.12);
+.force-card__spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(250, 247, 241, 0.35);
+  border-top-color: var(--lv-cream);
+  animation: force-spin 0.8s linear infinite;
 }
 
-.error-text {
-  margin: 0 0 1rem;
-  color: #dc2626;
-  font-weight: 600;
-}
-
-.submit-btn {
-  width: 100%;
-  justify-content: center;
-  min-height: 52px;
+@keyframes force-spin {
+  to { transform: rotate(360deg); }
 }
 
 @media (max-width: 860px) {
   .force-shell {
     grid-template-columns: 1fr;
+    max-width: 560px;
   }
 
-  .brand-panel,
-  .form-card {
-    padding: 2rem 1.25rem;
+  .force-aside__inner {
+    padding-block: 2rem;
+  }
+
+  .force-aside__list {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .force-page {
+    padding-inline: 0.9rem;
+  }
+
+  .force-card {
+    padding: 1.5rem 1.25rem 1.8rem;
   }
 }
 </style>

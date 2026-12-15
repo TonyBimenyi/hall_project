@@ -1,11 +1,10 @@
 <template>
-    <div class="login_container">
-        <AuthLogin/>
-    </div>
+  <div class="client-site">
+    <AuthLogin />
+    <Notification />
+  </div>
 </template>
 
-<style scoped>
-.login_container {
-  padding-top: 72px;
-}
-</style>
+<script setup>
+definePageMeta({ layout: false })
+</script>

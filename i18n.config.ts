@@ -1,9 +1,12 @@
+import { luxFr, luxEn } from './i18n.lux'
+
 export default {
   legacy: false,
   locale: 'fr',
   fallbackLocale: 'fr',
   messages: {
     fr: {
+      ...luxFr,
       nav: {
         home: 'Accueil',
         about: 'A Propos',
@@ -332,23 +335,43 @@ export default {
       hotelBooking: {
         eyebrow: 'Réservation d’hôtel',
         title: 'Réserver votre séjour',
-        subtitle: 'Choisissez votre chambre, vos dates et réservez en quelques étapes simples.',
+        subtitle: 'Choisissez une ou plusieurs chambres, vos dates et réservez en quelques étapes simples.',
         steps: {
-          room: 'Chambre',
+          room: 'Chambres',
           dates: 'Dates',
-          details: 'Informations'
+          details: 'Informations',
+          summary: 'Résumé'
+        },
+        nav: {
+          back: 'Retour',
+          continue: 'Continuer',
+          stepOf: 'Étape {current} sur {total}'
         },
         room: {
-          title: '1. Choisissez votre chambre',
-          subtitle: 'Tarifs et disponibilités en direct depuis notre système.',
+          title: 'Choisissez vos chambres',
+          subtitle: 'Sélectionnez une ou plusieurs chambres. Tarifs et disponibilités en direct.',
           loading: 'Chargement des chambres...',
           emptyTitle: 'Aucune chambre disponible',
           emptyText: 'Veuillez réessayer plus tard ou nous contacter.',
-          retry: 'Réessayer'
+          retry: 'Réessayer',
+          selectedCount: '{count} chambre(s) sélectionnée(s)',
+          noServices: 'Aucun service additionnel pour cette chambre.',
+          services: 'Services',
+          viewAll: 'Voir tout',
+          servicesTitle: 'Services de la chambre',
+          perNightTaxIncluded: '/ nuit · taxes incluses',
+          selectedRibbon: 'Sélectionnée',
+          selectRoom: 'Sélectionner cette chambre',
+          removeRoom: 'Retirer la sélection',
+          close: 'Fermer',
+          from: 'dès',
+          gallery: 'Galerie',
+          photoOf: 'Photo {current} sur {total}'
         },
         dates: {
-          title: '2. Choisissez vos dates',
+          title: 'Choisissez vos dates',
           subtitle: 'Sélectionnez la date d’arrivée, puis la date de départ.',
+          availability: 'La disponibilité affichée tient compte de toutes vos chambres.',
           checkIn: 'Arrivée',
           checkOut: 'Départ',
           nights: 'nuit(s)',
@@ -357,28 +380,37 @@ export default {
           selected: 'Sélectionné'
         },
         details: {
-          title: '3. Vos informations',
+          title: 'Vos informations',
           subtitle: 'Nous vous enverrons la confirmation par email.',
           fullName: 'Nom complet',
           email: 'Email',
           phone: 'Téléphone',
           services: 'Services additionnels',
-          servicesHint: 'Options facultatives de votre chambre.',
-          noServices: 'Aucune option disponible pour cette chambre.',
+          servicesHint: 'Options facultatives appliquées à vos chambres sélectionnées.',
+          noServices: 'Aucune option disponible pour ces chambres.',
           optional: 'Facultatif',
           submit: 'Confirmer la réservation',
           sending: 'Envoi en cours...'
         },
         summary: {
-          title: 'Votre séjour',
+          title: 'Vérifiez votre réservation',
+          subtitle: 'Relisez les détails avant de confirmer.',
+          rooms: 'Chambres',
+          dates: 'Séjour',
+          guest: 'Client',
+          contact: 'Contact',
           room: 'Chambre',
           checkIn: 'Arrivée',
           checkOut: 'Départ',
           nights: 'Nuits',
           pricePerNight: 'Prix / nuit',
           services: 'Services',
-          tax: 'Taxe de séjour incluse (5%)',
+          accommodation: 'Hébergement',
+          tax: 'TCSTH 5% incluse',
+          taxNote: 'Le prix des chambres inclut déjà la taxe de séjour (5 %). Elle est extraite du montant et n’est pas ajoutée au total.',
           total: 'Total estimé',
+          confirm: 'Confirmer la réservation',
+          edit: 'Modifier',
           empty: 'Choisissez une chambre et des dates pour voir le total.'
         },
         success: {
@@ -393,7 +425,12 @@ export default {
         errors: {
           loadRooms: 'Impossible de charger les chambres',
           loadCalendar: 'Impossible de charger le calendrier',
+          selectRoom: 'Veuillez sélectionner au moins une chambre',
           selectDates: 'Veuillez choisir vos dates de séjour',
+          required: 'Ce champ est requis',
+          invalidEmail: 'Adresse email invalide',
+          missingFields: 'Veuillez compléter vos informations',
+          datesUnavailable: 'Les dates choisies ne sont plus disponibles pour ces chambres. Veuillez en choisir d’autres.',
           bookingFailed: 'La réservation a échoué. Veuillez réessayer.'
         }
       },
@@ -640,6 +677,7 @@ export default {
       }
     },
     en: {
+      ...luxEn,
       nav: {
         home: 'Home',
         about: 'About',
@@ -968,23 +1006,43 @@ export default {
       hotelBooking: {
         eyebrow: 'Hotel booking',
         title: 'Book your stay',
-        subtitle: 'Choose your room and dates, then book in a few simple steps.',
+        subtitle: 'Choose one or more rooms and your dates, then book in a few simple steps.',
         steps: {
-          room: 'Room',
+          room: 'Rooms',
           dates: 'Dates',
-          details: 'Details'
+          details: 'Details',
+          summary: 'Summary'
+        },
+        nav: {
+          back: 'Back',
+          continue: 'Continue',
+          stepOf: 'Step {current} of {total}'
         },
         room: {
-          title: '1. Choose your room',
-          subtitle: 'Live rates and availability from our system.',
+          title: 'Choose your rooms',
+          subtitle: 'Select one or more rooms. Live rates and availability.',
           loading: 'Loading rooms...',
           emptyTitle: 'No rooms available',
           emptyText: 'Please try again later or contact us.',
-          retry: 'Retry'
+          retry: 'Retry',
+          selectedCount: '{count} room(s) selected',
+          noServices: 'No additional services for this room.',
+          services: 'Services',
+          viewAll: 'View all',
+          servicesTitle: 'Room services',
+          perNightTaxIncluded: '/ night · taxes included',
+          selectedRibbon: 'Selected',
+          selectRoom: 'Select this room',
+          removeRoom: 'Remove selection',
+          close: 'Close',
+          from: 'from',
+          gallery: 'Gallery',
+          photoOf: 'Photo {current} of {total}'
         },
         dates: {
-          title: '2. Choose your dates',
+          title: 'Choose your dates',
           subtitle: 'Select your check-in date, then your check-out date.',
+          availability: 'Availability shown takes all your selected rooms into account.',
           checkIn: 'Check-in',
           checkOut: 'Check-out',
           nights: 'night(s)',
@@ -993,28 +1051,37 @@ export default {
           selected: 'Selected'
         },
         details: {
-          title: '3. Your details',
+          title: 'Your details',
           subtitle: 'We will send your confirmation by email.',
           fullName: 'Full name',
           email: 'Email',
           phone: 'Phone',
           services: 'Additional services',
-          servicesHint: 'Optional extras for your room.',
-          noServices: 'No extras available for this room.',
+          servicesHint: 'Optional extras applied to your selected rooms.',
+          noServices: 'No extras available for these rooms.',
           optional: 'Optional',
           submit: 'Confirm booking',
           sending: 'Sending...'
         },
         summary: {
-          title: 'Your stay',
+          title: 'Review your booking',
+          subtitle: 'Check the details before confirming.',
+          rooms: 'Rooms',
+          dates: 'Stay',
+          guest: 'Guest',
+          contact: 'Contact',
           room: 'Room',
           checkIn: 'Check-in',
           checkOut: 'Check-out',
           nights: 'Nights',
           pricePerNight: 'Price / night',
           services: 'Services',
-          tax: 'Stay tax included (5%)',
+          accommodation: 'Accommodation',
+          tax: 'TCSTH 5% included',
+          taxNote: 'Room prices already include the 5% stay tax. It is extracted from the amount and is not added to the total.',
           total: 'Estimated total',
+          confirm: 'Confirm booking',
+          edit: 'Edit',
           empty: 'Choose a room and dates to see the total.'
         },
         success: {
@@ -1029,7 +1096,12 @@ export default {
         errors: {
           loadRooms: 'Could not load rooms',
           loadCalendar: 'Could not load the calendar',
+          selectRoom: 'Please select at least one room',
           selectDates: 'Please choose your stay dates',
+          required: 'This field is required',
+          invalidEmail: 'Invalid email address',
+          missingFields: 'Please complete your details',
+          datesUnavailable: 'The selected dates are no longer available for these rooms. Please choose different dates.',
           bookingFailed: 'Booking failed. Please try again.'
         }
       },

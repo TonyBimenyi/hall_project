@@ -1,0 +1,619 @@
+/* ==========================================================================
+   LaBertha Villa — Client design system
+   Scoped to .client-site so the admin area keeps its own look & feel.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Manrope:wght@300;400;500;600;700;800&display=swap');
+
+.client-site {
+  /* Brand palette */
+  --lv-ink: #14211c;
+  --lv-ink-soft: #24352e;
+  --lv-forest: #1d3b31;
+  --lv-cream: #faf7f1;
+  --lv-cream-2: #f3ede2;
+  --lv-cream-3: #ebe2d4;
+  --lv-sand: #e4d8c7;
+  --lv-gold: #b48a52;
+  --lv-gold-light: #d8bb8f;
+  --lv-gold-dark: #8d6838;
+  --lv-text: #2c3832;
+  --lv-muted: #6e7c74;
+  --lv-line: rgba(20, 33, 28, 0.12);
+  --lv-line-soft: rgba(20, 33, 28, 0.07);
+  --lv-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  --lv-sans: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --lv-radius: 22px;
+  --lv-radius-sm: 14px;
+  --lv-shadow: 0 34px 80px -46px rgba(20, 33, 28, 0.45);
+  --lv-shadow-soft: 0 18px 50px -34px rgba(20, 33, 28, 0.35);
+  --lv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Bridge the legacy tokens used by the already-designed booking page */
+  --primary: #1d3b31;
+  --primary-light: #2b5345;
+  --primary-dark: #14211c;
+  --accent: #b48a52;
+  --accent-light: #d8bb8f;
+  --accent-dark: #8d6838;
+  --font-sans: var(--lv-sans);
+  --font-serif: var(--lv-serif);
+  --gray-50: #faf7f1;
+  --gray-100: #f3ede2;
+  --gray-200: #e7ddce;
+  --gray-300: #d5c8b5;
+  --gray-400: #a89a88;
+  --gray-500: #7c8a81;
+  --gray-600: #5d6b63;
+  --gray-700: #3a4841;
+  --gray-800: #26332d;
+  --gray-900: #14211c;
+
+  background: var(--lv-cream);
+  color: var(--lv-text);
+  font-family: var(--lv-sans);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+.client-site *,
+.client-site *::before,
+.client-site *::after {
+  box-sizing: border-box;
+}
+
+.client-site h1,
+.client-site h2,
+.client-site h3,
+.client-site h4,
+.client-site h5,
+.client-site h6 {
+  font-family: var(--lv-serif);
+  color: var(--lv-ink);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.client-site p {
+  margin: 0;
+}
+
+.client-site a:not(.lv-btn) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.client-site img {
+  max-width: 100%;
+  display: block;
+}
+
+.client-site button {
+  font-family: inherit;
+}
+
+.client-site ::selection {
+  background: var(--lv-gold);
+  color: #fff;
+}
+
+.client-site :focus-visible {
+  outline: 2px solid var(--lv-gold);
+  outline-offset: 3px;
+}
+
+/* Layout primitives ------------------------------------------------------- */
+.lv-container {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.lv-section {
+  position: relative;
+  padding-block: clamp(4.25rem, 8vw, 7.5rem);
+}
+
+.lv-section--tight {
+  padding-block: clamp(3rem, 5vw, 4.5rem);
+}
+
+.lv-section--sand {
+  background: var(--lv-cream-2);
+}
+
+.lv-section--dark {
+  background: var(--lv-ink);
+  color: rgba(250, 247, 241, 0.74);
+}
+
+.lv-section--dark h1,
+.lv-section--dark h2,
+.lv-section--dark h3,
+.lv-section--dark h4 {
+  color: var(--lv-cream);
+}
+
+.lv-section--dark .lv-lead {
+  color: rgba(250, 247, 241, 0.68);
+}
+
+/* Typography -------------------------------------------------------------- */
+.lv-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-family: var(--lv-sans);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--lv-gold-dark);
+}
+
+.lv-eyebrow::before {
+  content: '';
+  width: 26px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.65;
+}
+
+.lv-section--dark .lv-eyebrow {
+  color: var(--lv-gold-light);
+}
+
+.lv-h1 {
+  font-size: clamp(2.8rem, 6.2vw, 5.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+
+.lv-h2 {
+  font-size: clamp(2.1rem, 4.4vw, 3.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+.lv-h3 {
+  font-size: clamp(1.4rem, 2.2vw, 1.8rem);
+}
+
+.lv-lead {
+  max-width: 58ch;
+  color: var(--lv-muted);
+  font-size: clamp(1rem, 1.3vw, 1.1rem);
+  line-height: 1.8;
+}
+
+.lv-body {
+  color: var(--lv-muted);
+  line-height: 1.85;
+}
+
+.lv-italic {
+  font-family: var(--lv-serif);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.lv-rule {
+  height: 1px;
+  width: 100%;
+  background: var(--lv-line);
+  border: 0;
+}
+
+/* Section heading pattern ------------------------------------------------- */
+.lv-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: end;
+  margin-bottom: clamp(2.5rem, 4vw, 4rem);
+}
+
+.lv-head__title {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.lv-head__aside {
+  display: grid;
+  gap: 1.5rem;
+  justify-items: start;
+}
+
+@media (max-width: 860px) {
+  .lv-head {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+}
+
+/* Buttons ----------------------------------------------------------------- */
+.lv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 1rem 1.8rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--lv-ink);
+  font-family: var(--lv-sans);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.4s var(--lv-ease), background 0.4s var(--lv-ease),
+    color 0.4s var(--lv-ease), border-color 0.4s var(--lv-ease),
+    box-shadow 0.4s var(--lv-ease);
+}
+
+.lv-btn i {
+  font-size: 0.78rem;
+  transition: transform 0.4s var(--lv-ease);
+}
+
+.lv-btn:hover i {
+  transform: translateX(4px);
+}
+
+.lv-btn--primary {
+  background: var(--lv-ink);
+  color: var(--lv-cream);
+}
+
+.lv-btn--primary:hover {
+  background: var(--lv-forest);
+  transform: translateY(-2px);
+  box-shadow: 0 20px 40px -24px rgba(20, 33, 28, 0.7);
+}
+
+.lv-btn--gold {
+  background: var(--lv-gold);
+  color: #fff;
+}
+
+.lv-btn--gold:hover {
+  background: var(--lv-gold-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 20px 40px -24px rgba(141, 104, 56, 0.8);
+}
+
+.lv-btn--outline {
+  border-color: rgba(20, 33, 28, 0.24);
+  color: var(--lv-ink);
+}
+
+.lv-btn--outline:hover {
+  border-color: var(--lv-ink);
+  background: rgba(20, 33, 28, 0.04);
+  transform: translateY(-2px);
+}
+
+.lv-btn--ghost {
+  border-color: rgba(250, 247, 241, 0.45);
+  background: rgba(10, 18, 15, 0.28);
+  color: var(--lv-cream);
+  backdrop-filter: blur(10px);
+}
+
+.lv-btn--ghost:hover {
+  border-color: rgba(250, 247, 241, 0.8);
+  background: rgba(10, 18, 15, 0.45);
+  transform: translateY(-2px);
+}
+
+.lv-btn--light {
+  background: var(--lv-cream);
+  color: var(--lv-ink);
+}
+
+.lv-btn--light:hover {
+  background: #fff;
+  transform: translateY(-2px);
+}
+
+.lv-btn--sm {
+  padding: 0.75rem 1.25rem;
+  font-size: 0.74rem;
+}
+
+.lv-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lv-ink);
+  border-bottom: 1px solid transparent;
+  padding-bottom: 0.25rem;
+  transition: color 0.3s var(--lv-ease), border-color 0.3s var(--lv-ease);
+}
+
+.lv-link i {
+  font-size: 0.7rem;
+  transition: transform 0.35s var(--lv-ease);
+}
+
+.lv-link:hover {
+  color: var(--lv-gold-dark);
+  border-color: var(--lv-gold);
+}
+
+.lv-link:hover i {
+  transform: translateX(4px);
+}
+
+/* Surfaces ---------------------------------------------------------------- */
+.lv-card {
+  background: #fff;
+  border: 1px solid var(--lv-line-soft);
+  border-radius: var(--lv-radius);
+  box-shadow: var(--lv-shadow-soft);
+}
+
+.lv-media {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--lv-radius);
+  background: var(--lv-sand);
+}
+
+.lv-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1.2s var(--lv-ease);
+}
+
+.lv-media:hover img {
+  transform: scale(1.045);
+}
+
+.lv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--lv-line);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--lv-ink-soft);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.lv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: var(--lv-gold);
+  color: #fff;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* Forms ------------------------------------------------------------------- */
+.lv-field {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.lv-field > span,
+.lv-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--lv-muted);
+}
+
+.lv-input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--lv-line);
+  border-radius: var(--lv-radius-sm);
+  background: #fff;
+  color: var(--lv-text);
+  font: inherit;
+  font-size: 0.94rem;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.lv-input::placeholder {
+  color: #a9b3ad;
+}
+
+.lv-input:focus {
+  outline: none;
+  border-color: var(--lv-gold);
+  box-shadow: 0 0 0 4px rgba(180, 138, 82, 0.12);
+}
+
+textarea.lv-input {
+  min-height: 140px;
+  resize: vertical;
+}
+
+/* Reveal on scroll -------------------------------------------------------- */
+html.lv-reveal-ready .client-site [data-reveal] {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.9s var(--lv-ease), transform 0.9s var(--lv-ease);
+  transition-delay: var(--reveal-delay, 0s);
+  will-change: opacity, transform;
+}
+
+html.lv-reveal-ready .client-site [data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .client-site [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .client-site *,
+  .client-site *::before,
+  .client-site *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Legacy component bridges (booking page) --------------------------------- */
+.client-site .btn {
+  border-radius: 999px;
+  font-family: var(--lv-sans);
+}
+
+.client-site .btn-outline {
+  border: 1px solid rgba(20, 33, 28, 0.22);
+  background: transparent;
+  color: var(--lv-ink);
+}
+
+.client-site .btn-outline:hover {
+  border-color: var(--lv-ink);
+  background: rgba(20, 33, 28, 0.04);
+  color: var(--lv-ink);
+}
+
+.client-site .card {
+  border-radius: var(--lv-radius);
+  border-color: var(--lv-line-soft);
+}
+
+/* Page hero (ReusablePageHeader) ------------------------------------------ */
+.lv-page-hero {
+  position: relative;
+  min-height: clamp(420px, 58vh, 560px);
+  display: flex;
+  align-items: flex-end;
+  padding: 9.5rem 0 clamp(3rem, 6vw, 4.75rem);
+  overflow: hidden;
+  background: var(--lv-ink);
+  color: var(--lv-cream);
+}
+
+.lv-page-hero__bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transform: scale(1.02);
+}
+
+.lv-page-hero__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 18, 15, 0.55) 0%, rgba(10, 18, 15, 0.35) 40%, rgba(10, 18, 15, 0.86) 100%);
+}
+
+.lv-page-hero__inner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 1.45rem;
+  max-width: 880px;
+}
+
+.lv-page-hero__crumb {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(250, 247, 241, 0.66);
+}
+
+.lv-page-hero__crumb a:hover {
+  color: var(--lv-gold-light);
+}
+
+.lv-page-hero h1 {
+  color: var(--lv-cream);
+  font-size: clamp(2.6rem, 5.6vw, 4.6rem);
+  line-height: 1.06;
+  margin-top: 0.35rem;
+}
+
+.lv-page-hero p {
+  color: rgba(250, 247, 241, 0.76);
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  max-width: 62ch;
+  line-height: 1.75;
+}
+
+.lv-page-hero__scroll {
+  position: absolute;
+  right: clamp(1.25rem, 4vw, 2.5rem);
+  bottom: clamp(3rem, 6vw, 4.75rem);
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid rgba(250, 247, 241, 0.35);
+  color: var(--lv-cream);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: lv-bob 2.8s ease-in-out infinite;
+}
+
+@keyframes lv-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
+}
+
+@media (max-width: 720px) {
+  .lv-page-hero__scroll {
+    display: none;
+  }
+}
+
+/* Utility ---------------------------------------------------------------- */
+.lv-mt-2 { margin-top: 0.5rem; }
+.lv-mt-4 { margin-top: 1rem; }
+.lv-mt-6 { margin-top: 1.5rem; }
+.lv-mt-8 { margin-top: 2rem; }
+.lv-center { text-align: center; }
+.lv-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
