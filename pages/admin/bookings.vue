@@ -332,33 +332,115 @@
     <AdminAppModal v-model="showFormModal" :title="isEditing ? 'Modifier la réservation' : 'Nouvelle réservation'" width="900px">
       <form @submit.prevent="saveBooking" class="admin-form booking-form-shell">
         <div class="booking-form-hero">
-          <div class="booking-form-hero-copy">
-            <span class="booking-form-eyebrow">Réservation</span>
-            <h3>{{ isEditing ? 'Mettre à jour la réservation' : 'Créer une nouvelle réservation' }}</h3>
-            <p>Un parcours plus clair pour gérer le client, la chambre ou la salle, la période et le total en un seul endroit.</p>
+          <span class="bfh-glow" aria-hidden="true"></span>
+          <span class="bfh-grid" aria-hidden="true"></span>
+          <div class="bfh-top">
+            <div class="booking-form-hero-copy bfh-copy">
+              <span class="booking-form-eyebrow"><i class="fas fa-calendar-check"></i> Réservation</span>
+              <h3>{{ isEditing ? 'Mettre à jour la réservation' : 'Créer une nouvelle réservation' }}</h3>
+              <p>Un parcours clair et guidé pour gérer le client, l’espace, la période et le montant en un seul endroit.</p>
+            </div>
+            <div class="bfh-badges">
+              <span class="bfh-badge">
+                <i class="fas" :class="form.customer_kind === 'organization' ? 'fa-building' : 'fa-user'"></i>
+                {{ form.customer_kind === 'organization' ? 'Organisation' : 'Particulier' }}
+              </span>
+              <span class="bfh-badge is-gold">
+                <i class="fas" :class="form.booking_type === 'room' ? 'fa-bed' : 'fa-champagne-glasses'"></i>
+                {{ form.booking_type === 'room' ? 'Réservation chambre' : 'Réservation salle' }}
+              </span>
+              <button type="button" class="bfh-collapse-all" @click="toggleAllSections">
+                <i class="fas" :class="allSectionsCollapsed ? 'fa-angles-down' : 'fa-angles-up'" aria-hidden="true"></i>
+                {{ allSectionsCollapsed ? 'Tout afficher' : 'Tout masquer' }}
+              </button>
+            </div>
           </div>
-          <div class="booking-form-hero-meta">
-            <span class="booking-form-chip">{{ form.customer_kind === 'organization' ? 'Organisation' : 'Particulier' }}</span>
-            <span class="booking-form-chip accent">{{ form.booking_type === 'room' ? 'Réservation chambre' : 'Réservation salle' }}</span>
-          </div>
+          <ol class="bfh-steps" aria-label="Étapes de la réservation">
+            <li :class="['bfh-step', { done: bookingStepDone.client }]">
+              <span class="bfh-step-dot">
+                <i v-if="bookingStepDone.client" class="fas fa-check"></i>
+                <span v-else>01</span>
+              </span>
+              <span class="bfh-step-copy"><strong>Client</strong><small>Coordonnées</small></span>
+            </li>
+            <li :class="['bfh-step', { done: bookingStepDone.space }]">
+              <span class="bfh-step-dot">
+                <i v-if="bookingStepDone.space" class="fas fa-check"></i>
+                <span v-else>02</span>
+              </span>
+              <span class="bfh-step-copy"><strong>Espace</strong><small>Chambre ou salle</small></span>
+            </li>
+            <li :class="['bfh-step', { done: bookingStepDone.period }]">
+              <span class="bfh-step-dot">
+                <i v-if="bookingStepDone.period" class="fas fa-check"></i>
+                <span v-else>03</span>
+              </span>
+              <span class="bfh-step-copy"><strong>Période</strong><small>Dates &amp; montant</small></span>
+            </li>
+          </ol>
         </div>
 
-        <section class="booking-form-section">
+        <section class="booking-form-section" :class="{ 'is-collapsed': collapsedSections.client }">
           <div class="booking-form-section-head">
-            <div>
-              <span class="booking-form-section-kicker">Étape 1</span>
+            <span class="bfs-number">01</span>
+            <div class="bfs-copy">
+              <span class="bfs-kicker">Étape 1</span>
               <h4>Client et contact</h4>
+              <p v-show="!collapsedSections.client">Définissez le type de réservation puis complétez les informations du client ou de l’organisation.</p>
+              <p v-show="collapsedSections.client" class="bfs-summary">
+                <i class="fas fa-user-tag" aria-hidden="true"></i>
+                <span>{{ sectionSummaries.client }}</span>
+              </p>
             </div>
-            <p>Définissez le type de réservation puis complétez les informations du client ou de l’organisation.</p>
+            <div class="bfs-actions">
+              <span v-if="bookingStepDone.client" class="bfs-status">
+                <i class="fas fa-circle-check"></i> Complété
+              </span>
+              <button
+                type="button"
+                class="bfs-toggle"
+                :aria-expanded="!collapsedSections.client"
+                aria-controls="booking-section-client"
+                @click="toggleSection('client')"
+              >
+                <span>{{ collapsedSections.client ? 'Afficher' : 'Masquer' }}</span>
+                <i class="fas" :class="collapsedSections.client ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
 
-          <div class="form-grid booking-form-grid">
-            <div class="form-group">
+          <div id="booking-section-client" v-show="!collapsedSections.client" class="bfs-body">
+            <div class="form-grid booking-form-grid">
+            <div class="form-group full">
               <label class="form-label">Réservation pour</label>
-              <select v-model="form.customer_kind" class="form-select" @change="onCustomerKindChange">
-                <option value="individual">Particulier</option>
-                <option value="organization">Organisation</option>
-              </select>
+              <div class="customer-kind-switch" role="group" aria-label="Réservation pour">
+                <button
+                  type="button"
+                  :class="['cks-option', { active: form.customer_kind === 'individual' }]"
+                  :aria-pressed="form.customer_kind === 'individual'"
+                  @click="setCustomerKind('individual')"
+                >
+                  <span class="cks-icon"><i class="fas fa-user" aria-hidden="true"></i></span>
+                  <span class="cks-copy">
+                    <strong>Particulier</strong>
+                    <small>Client individuel</small>
+                  </span>
+                  <span class="cks-check" aria-hidden="true"><i class="fas fa-check"></i></span>
+                </button>
+                <button
+                  type="button"
+                  :class="['cks-option', { active: form.customer_kind === 'organization' }]"
+                  :aria-pressed="form.customer_kind === 'organization'"
+                  @click="setCustomerKind('organization')"
+                >
+                  <span class="cks-icon"><i class="fas fa-building" aria-hidden="true"></i></span>
+                  <span class="cks-copy">
+                    <strong>Organisation</strong>
+                    <small>Entreprise &amp; groupes</small>
+                  </span>
+                  <span class="cks-check" aria-hidden="true"><i class="fas fa-check"></i></span>
+                </button>
+              </div>
             </div>
 
             <div v-if="form.customer_kind === 'organization'" class="form-group full organization-booking-note">
@@ -492,25 +574,71 @@
               <label class="form-label">Téléphone</label>
               <input v-model="form.customer_phone" type="text" class="form-input" placeholder="Ex: 79 00 00 00" />
             </div>
+            </div>
           </div>
         </section>
 
-        <section class="booking-form-section">
+        <section class="booking-form-section" :class="{ 'is-collapsed': collapsedSections.space }">
           <div class="booking-form-section-head">
-            <div>
-              <span class="booking-form-section-kicker">Étape 2</span>
+            <span class="bfs-number">02</span>
+            <div class="bfs-copy">
+              <span class="bfs-kicker">Étape 2</span>
               <h4>Détails de la réservation</h4>
+              <p v-show="!collapsedSections.space">Choisissez le type de réservation, l’espace concerné et les informations spécifiques au séjour.</p>
+              <p v-show="collapsedSections.space" class="bfs-summary">
+                <i class="fas" :class="form.booking_type === 'room' ? 'fa-bed' : 'fa-champagne-glasses'" aria-hidden="true"></i>
+                <span>{{ sectionSummaries.space }}</span>
+              </p>
             </div>
-            <p>Choisissez le type de réservation, l’espace concerné et les informations spécifiques au séjour.</p>
+            <div class="bfs-actions">
+              <span v-if="bookingStepDone.space" class="bfs-status">
+                <i class="fas fa-circle-check"></i> Complété
+              </span>
+              <button
+                type="button"
+                class="bfs-toggle"
+                :aria-expanded="!collapsedSections.space"
+                aria-controls="booking-section-space"
+                @click="toggleSection('space')"
+              >
+                <span>{{ collapsedSections.space ? 'Afficher' : 'Masquer' }}</span>
+                <i class="fas" :class="collapsedSections.space ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
 
-          <div class="form-grid booking-form-grid">
-            <div class="form-group">
+          <div id="booking-section-space" v-show="!collapsedSections.space" class="bfs-body">
+            <div class="form-grid booking-form-grid">
+            <div class="form-group full">
               <label class="form-label">Type de réservation</label>
-              <select v-model="form.booking_type" class="form-select" @change="onBookingTypeChange">
-                <option value="hall">Salle</option>
-                <option value="room">Chambre</option>
-              </select>
+              <div class="booking-type-switch" role="group" aria-label="Type de réservation">
+                <button
+                  type="button"
+                  :class="['bts-option', { active: form.booking_type === 'hall' }]"
+                  :aria-pressed="form.booking_type === 'hall'"
+                  @click="setBookingType('hall')"
+                >
+                  <span class="bts-icon"><i class="fas fa-champagne-glasses"></i></span>
+                  <span class="bts-body">
+                    <strong>Salle</strong>
+                    <small>Événements &amp; réceptions</small>
+                  </span>
+                  <span class="bts-check" aria-hidden="true"><i class="fas fa-check"></i></span>
+                </button>
+                <button
+                  type="button"
+                  :class="['bts-option', { active: form.booking_type === 'room' }]"
+                  :aria-pressed="form.booking_type === 'room'"
+                  @click="setBookingType('room')"
+                >
+                  <span class="bts-icon"><i class="fas fa-bed"></i></span>
+                  <span class="bts-body">
+                    <strong>Chambre</strong>
+                    <small>Séjour &amp; hébergement</small>
+                  </span>
+                  <span class="bts-check" aria-hidden="true"><i class="fas fa-check"></i></span>
+                </button>
+              </div>
             </div>
             <div v-if="form.booking_type === 'hall'" class="form-group">
               <label class="form-label">Salle</label>
@@ -680,19 +808,41 @@
                 </div>
               </div>
             </template>
+            </div>
           </div>
         </section>
 
-        <section class="booking-form-section">
+        <section class="booking-form-section" :class="{ 'is-collapsed': collapsedSections.period }">
           <div class="booking-form-section-head">
-            <div>
-              <span class="booking-form-section-kicker">Étape 3</span>
+            <span class="bfs-number">03</span>
+            <div class="bfs-copy">
+              <span class="bfs-kicker">Étape 3</span>
               <h4>Période et montant</h4>
+              <p v-show="!collapsedSections.period">Choisissez les dates, ajoutez les services utiles et validez le total calculé automatiquement.</p>
+              <p v-show="collapsedSections.period" class="bfs-summary">
+                <i class="fas fa-calendar-day" aria-hidden="true"></i>
+                <span>{{ sectionSummaries.period }}</span>
+              </p>
             </div>
-            <p>Choisissez les dates, ajoutez les services utiles et validez le total calculé automatiquement.</p>
+            <div class="bfs-actions">
+              <span v-if="bookingStepDone.period" class="bfs-status">
+                <i class="fas fa-circle-check"></i> Complété
+              </span>
+              <button
+                type="button"
+                class="bfs-toggle"
+                :aria-expanded="!collapsedSections.period"
+                aria-controls="booking-section-period"
+                @click="toggleSection('period')"
+              >
+                <span>{{ collapsedSections.period ? 'Afficher' : 'Masquer' }}</span>
+                <i class="fas" :class="collapsedSections.period ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
 
-          <div class="form-grid booking-form-grid">
+          <div id="booking-section-period" v-show="!collapsedSections.period" class="bfs-body">
+            <div class="form-grid booking-form-grid">
             <div class="form-group full">
               <AdminDateRangeSelector
                 v-model:startDate="form.start_date"
@@ -715,11 +865,17 @@
                   class="room-service-group"
                 >
                   <div class="room-service-group-head">
-                    <div>
-                      <strong>{{ group.room.room_number }} - {{ group.room.name }}</strong>
-                      <small>{{ roomStatusLabel(group.room.status) }}</small>
+                    <div class="rsg-room">
+                      <span class="rsg-badge">{{ group.room.room_number }}</span>
+                      <div class="rsg-copy">
+                        <strong>{{ group.room.name }}</strong>
+                        <small :class="['room-tile-status', roomStatusTone(group.room), 'rsg-status']">
+                          <i class="room-tile-dot" aria-hidden="true"></i>
+                          {{ roomStatusLabel(group.room.status) }}
+                        </small>
+                      </div>
                     </div>
-                    <span class="room-service-group-count">{{ group.services.length }} service{{ group.services.length > 1 ? 's' : '' }}</span>
+                    <span class="rsg-count">{{ group.services.length }} service{{ group.services.length > 1 ? 's' : '' }}</span>
                   </div>
 
                   <div v-if="group.services.length" class="room-service-flex">
@@ -730,7 +886,10 @@
                           <span>{{ formatMoney(service.price) }}</span>
                         </div>
                         <div class="room-service-card-bottom">
-                          <small>Quantité</small>
+                          <span v-if="isRoomServiceSelected(group.room.id, service.name)" class="rsc-line-total">
+                            {{ formatMoney(getRoomServiceQuantity(group.room.id, service.name) * service.price) }}
+                          </span>
+                          <small v-else>Quantité</small>
                           <div class="room-service-stepper">
                             <button
                               type="button"
@@ -769,7 +928,10 @@
                               <span>{{ formatMoney(sub.price) }}</span>
                             </div>
                             <div class="room-service-card-bottom">
-                              <small>Quantité</small>
+                              <span v-if="isRoomSubserviceSelected(group.room.id, service.name, sub.name)" class="rsc-line-total">
+                                {{ formatMoney(getRoomSubserviceQuantity(group.room.id, service.name, sub.name) * sub.price) }}
+                              </span>
+                              <small v-else>Quantité</small>
                               <div class="room-service-stepper">
                                 <button
                                   type="button"
@@ -1092,19 +1254,30 @@
               </div>
             </div>
           </div>
+          </div>
         </section>
 
-        <div class="booking-total-banner booking-total-banner-bottom">
-          <div class="booking-total-main">
-            <span class="booking-total-label">Résumé du montant</span>
-            <strong class="booking-total-value">{{ formatMoney(form.total_price || 0) }}</strong>
-            <div class="booking-total-breakdown">
+        <div class="booking-recap">
+          <div class="booking-recap-head">
+            <div class="booking-recap-heading">
+              <span class="booking-recap-eyebrow"><i class="fas fa-receipt" aria-hidden="true"></i> Récapitulatif</span>
+              <h4>Montant de la réservation</h4>
+              <p>Vérifiez le détail du calcul avant d’enregistrer la réservation.</p>
+            </div>
+            <div class="booking-recap-total">
+              <span>Total à payer</span>
+              <strong>{{ formatMoney(form.total_price || 0) }}</strong>
+            </div>
+          </div>
+
+          <div class="booking-recap-body">
+            <div class="booking-recap-lines">
               <template v-if="formAppliesTVA">
                 <span class="breakdown-line"><span class="breakdown-label">Hébergement (HT)</span><span class="breakdown-value">{{ formatMoney(formBaseAccomodationHT) }}</span></span>
                 <span class="breakdown-line" v-if="formAddonsAmount > 0"><span class="breakdown-label">Services additionnels</span><span class="breakdown-value">{{ formatMoney(formAddonsAmount) }}</span></span>
                 <span class="breakdown-line dotted"><span class="breakdown-label">Sous-total brut HT</span><span class="breakdown-value">{{ formatMoney(formBaseAccomodationHT + formAddonsAmount) }}</span></span>
                 <span class="breakdown-line discount-line" v-if="canManageBookingDiscount && Number(form.discount_amount || 0) > 0">
-                  <span class="breakdown-label"><i class="fas fa-tag"></i> Remise accordée {{ form.discount_reason ? `(${form.discount_reason})` : '' }}</span>
+                  <span class="breakdown-label"><i class="fas fa-tag" aria-hidden="true"></i> Remise accordée {{ form.discount_reason ? `(${form.discount_reason})` : '' }}</span>
                   <span class="breakdown-value discount-value">-{{ formatMoney(form.discount_amount) }}</span>
                 </span>
                 <span class="breakdown-line dotted" v-if="canManageBookingDiscount && Number(form.discount_amount || 0) > 0"><span class="breakdown-label">Sous-total net HT</span><span class="breakdown-value">{{ formatMoney(formSubtotalHT) }}</span></span>
@@ -1116,44 +1289,56 @@
                 <span class="breakdown-line" v-if="formAddonsAmount > 0"><span class="breakdown-label">Services additionnels</span><span class="breakdown-value">{{ formatMoney(formAddonsAmount) }}</span></span>
                 <span class="breakdown-line dotted" v-if="canManageBookingDiscount && Number(form.discount_amount || 0) > 0"><span class="breakdown-label">Sous-total brut</span><span class="breakdown-value">{{ formatMoney(baseBookingAmount + formAddonsAmount) }}</span></span>
                 <span class="breakdown-line discount-line" v-if="canManageBookingDiscount && Number(form.discount_amount || 0) > 0">
-                  <span class="breakdown-label"><i class="fas fa-tag"></i> Remise accordée {{ form.discount_reason ? `(${form.discount_reason})` : '' }}</span>
+                  <span class="breakdown-label"><i class="fas fa-tag" aria-hidden="true"></i> Remise accordée {{ form.discount_reason ? `(${form.discount_reason})` : '' }}</span>
                   <span class="breakdown-value discount-value">-{{ formatMoney(form.discount_amount) }}</span>
                 </span>
                 <span class="breakdown-line breakdown-total-line"><span class="breakdown-label">Montant total net</span><span class="breakdown-value">{{ formatMoney(form.total_price || 0) }}</span></span>
               </template>
             </div>
-            <small class="booking-total-hint">
-              <template v-if="formAppliesTVA">TCSTH 5% (Taxe Consommation Services Tarifs Hébergement) — déjà incluse dans le prix de la chambre (nuitées). Les services additionnels ne sont pas soumis à cette taxe.</template>
-              <template v-else>Le montant total se met à jour automatiquement selon la salle, la période, les services ajoutés et la remise éventuelle.</template>
-            </small>
-          </div>
-          <div class="booking-total-meta">
-            <div class="booking-total-chip">
-              <span class="chip-label">Base</span>
-              <strong>{{ formatMoney(baseBookingAmount) }}</strong>
-            </div>
-            <div class="booking-total-chip" v-if="canManageBookingDiscount && Number(form.discount_amount || 0) > 0">
-              <span class="chip-label">Remise</span>
-              <strong style="color: #059669;">-{{ formatMoney(form.discount_amount) }}</strong>
-            </div>
-            <div class="booking-total-chip">
-              <span class="chip-label">Quantité services</span>
-              <strong>{{ selectedAddonsCount }} unité{{ selectedAddonsCount > 1 ? 's' : '' }}</strong>
-            </div>
-            <div class="booking-total-chip">
-              <span class="chip-label">Supplément</span>
-              <strong>{{ formatMoney(addonsTotal) }}</strong>
-            </div>
-            <div class="booking-total-chip">
-              <span class="chip-label">Durée</span>
-              <strong>{{ daysCount > 0 ? `${daysCount} ${form.booking_type === 'room' ? 'nuit(s)' : 'jour(s)'}` : 'Non definie' }}</strong>
+
+            <div class="booking-recap-kpis">
+              <div class="recap-kpi">
+                <span class="recap-kpi-label"><i class="fas fa-layer-group" aria-hidden="true"></i> Base</span>
+                <strong>{{ formatMoney(baseBookingAmount) }}</strong>
+              </div>
+              <div class="recap-kpi" v-if="canManageBookingDiscount && Number(form.discount_amount || 0) > 0">
+                <span class="recap-kpi-label"><i class="fas fa-tag" aria-hidden="true"></i> Remise</span>
+                <strong class="is-positive">-{{ formatMoney(form.discount_amount) }}</strong>
+              </div>
+              <div class="recap-kpi">
+                <span class="recap-kpi-label"><i class="fas fa-concierge-bell" aria-hidden="true"></i> Services</span>
+                <strong>{{ selectedAddonsCount }} unité{{ selectedAddonsCount > 1 ? 's' : '' }}</strong>
+              </div>
+              <div class="recap-kpi">
+                <span class="recap-kpi-label"><i class="fas fa-plus" aria-hidden="true"></i> Supplément</span>
+                <strong>{{ formatMoney(addonsTotal) }}</strong>
+              </div>
+              <div class="recap-kpi">
+                <span class="recap-kpi-label"><i class="fas fa-moon" aria-hidden="true"></i> Durée</span>
+                <strong>{{ daysCount > 0 ? `${daysCount} ${form.booking_type === 'room' ? 'nuit(s)' : 'jour(s)'}` : 'Non définie' }}</strong>
+              </div>
             </div>
           </div>
+
+          <p class="booking-recap-hint">
+            <i class="fas fa-circle-info" aria-hidden="true"></i>
+            <span v-if="formAppliesTVA">TCSTH 5% (Taxe Consommation Services Tarifs Hébergement) — déjà incluse dans le prix de la chambre (nuitées). Les services additionnels ne sont pas soumis à cette taxe.</span>
+            <span v-else>Le montant total se met à jour automatiquement selon la salle, la période, les services ajoutés et la remise éventuelle.</span>
+          </p>
         </div>
       </form>
       <template #footer>
-        <button class="btn btn-outline" @click="showFormModal = false">Annuler</button>
-        <button class="btn btn-primary" :class="{ 'is-loading': savingBooking }" :disabled="savingBooking" @click="saveBooking">{{ isEditing ? 'Mettre à jour' : 'Créer' }}</button>
+        <div class="booking-modal-footer">
+          <div class="bmf-total">
+            <span class="bmf-total-label"><i class="fas fa-receipt"></i> Total</span>
+            <strong class="bmf-total-value">{{ formatMoney(form.total_price || 0) }}</strong>
+            <span v-if="daysCount" class="bmf-total-hint">{{ daysCount }} {{ form.booking_type === 'room' ? 'nuit(s)' : 'jour(s)' }}</span>
+          </div>
+          <div class="bmf-actions">
+            <button class="btn btn-outline" @click="showFormModal = false">Annuler</button>
+            <button class="btn btn-primary" :class="{ 'is-loading': savingBooking }" :disabled="savingBooking" @click="saveBooking">{{ isEditing ? 'Mettre à jour' : 'Créer' }}</button>
+          </div>
+        </div>
       </template>
     </AdminAppModal>
 
@@ -1214,6 +1399,10 @@
               <div class="entity-view-item"><span class="entity-view-label">Créé le</span><span class="entity-view-value">{{ formatDisplayDate(selectedBooking.created_at) }}</span></div>
               <div class="entity-view-item"><span class="entity-view-label">Créé par</span><span class="entity-view-value">{{ selectedBooking.created_by_name || '-' }}</span></div>
               <div class="entity-view-item"><span class="entity-view-label">Dernière action</span><span class="entity-view-value">{{ selectedBooking.updated_by_name || selectedBooking.created_by_name || '-' }}</span></div>
+              <div v-if="selectedBooking.cancellation_note" class="entity-view-item">
+                <span class="entity-view-label">Note d'annulation</span>
+                <span class="entity-view-value" style="white-space: pre-line;">{{ selectedBooking.cancellation_note }}</span>
+              </div>
             </div>
           </section>
 
@@ -1750,6 +1939,61 @@ const selectedRoomIds = computed(() => {
   return Array.from(new Set(normalized))
 })
 const selectedRooms = computed(() => rooms.value.filter(r => selectedRoomIds.value.includes(String(r.id))))
+const bookingStepDone = computed(() => {
+  const clientDone = form.value.customer_kind === 'organization'
+    ? Boolean(String(form.value.organization_name || '').trim() && String(form.value.organization_contact_name || '').trim())
+    : Boolean(String(form.value.customer_first_name || '').trim() && String(form.value.customer_last_name || '').trim())
+  const spaceDone = form.value.booking_type === 'room'
+    ? selectedRoomIds.value.length > 0
+    : Boolean(form.value.hall)
+  const periodDone = Boolean(String(form.value.start_date || '').trim() && String(form.value.end_date || '').trim())
+  return { client: clientDone, space: spaceDone, period: periodDone }
+})
+
+const collapsedSections = reactive({ client: false, space: false, period: false })
+const toggleSection = (key) => {
+  if (!(key in collapsedSections)) return
+  collapsedSections[key] = !collapsedSections[key]
+}
+const expandAllSections = () => {
+  collapsedSections.client = false
+  collapsedSections.space = false
+  collapsedSections.period = false
+}
+
+const allSectionsCollapsed = computed(() => (
+  collapsedSections.client && collapsedSections.space && collapsedSections.period
+))
+
+const collapseAllSections = () => {
+  collapsedSections.client = true
+  collapsedSections.space = true
+  collapsedSections.period = true
+}
+
+const toggleAllSections = () => {
+  if (allSectionsCollapsed.value) expandAllSections()
+  else collapseAllSections()
+}
+
+const sectionSummaries = computed(() => {
+  const isOrganization = form.value.customer_kind === 'organization'
+  const clientName = isOrganization
+    ? String(form.value.organization_name || '').trim()
+    : `${form.value.customer_first_name || ''} ${form.value.customer_last_name || ''}`.trim()
+  const kindLabel = isOrganization ? 'Organisation' : 'Particulier'
+  const spaceLabel = form.value.booking_type === 'room'
+    ? `${selectedRoomIds.value.length} chambre${selectedRoomIds.value.length > 1 ? 's' : ''} sélectionnée${selectedRoomIds.value.length > 1 ? 's' : ''}`
+    : (selectedHall.value?.name || 'Salle non définie')
+  const periodLabel = form.value.start_date || form.value.end_date
+    ? `${formatDateRange(form.value.start_date, form.value.end_date)} · ${formatMoney(form.value.total_price || 0)}`
+    : 'Dates non définies'
+  return {
+    client: clientName ? `${kindLabel} · ${clientName}` : `${kindLabel} · Client non renseigné`,
+    space: spaceLabel,
+    period: periodLabel,
+  }
+})
 const selectedRoom = computed(() => rooms.value.find(r => String(r.id) === String(form.value.room)) || null)
 const activeRoomBookings = computed(() => {
   return (bookings.value || [])
@@ -2212,6 +2456,18 @@ const onCustomerKindChange = () => {
     form.value.organization_contact_name = ''
   }
   calculatePrice()
+}
+
+const setBookingType = (type) => {
+  if (form.value.booking_type === type) return
+  form.value.booking_type = type
+  onBookingTypeChange()
+}
+
+const setCustomerKind = (kind) => {
+  if (form.value.customer_kind === kind) return
+  form.value.customer_kind = kind
+  onCustomerKindChange()
 }
 
 const onBookingTypeChange = () => {
@@ -2770,6 +3026,7 @@ const {
 } = usePagination(sortedBookings, 50)
 
 const saveBooking = async () => {
+  expandAllSections()
   savingBooking.value = true
   const previewWindow = !isEditing.value && process.client
     ? window.open('', '_blank', 'width=1180,height=920')
@@ -2959,6 +3216,7 @@ const openAddModal = () => {
   discountEnabled.value = false
   resetQuickCustomerState()
   daysCount.value = 0
+  expandAllSections()
   fetchCustomers()
   fetchCalendarRanges()
   showFormModal.value = true
@@ -2987,6 +3245,7 @@ const editBooking = (booking) => {
   showQuickCustomerForm.value = false
   fetchCalendarRanges()
   calculatePrice()
+  expandAllSections()
   showFormModal.value = true
 }
 
@@ -4574,22 +4833,313 @@ const printReservationJeton = async (booking) => {
   color: #b91c1c;
 }
 
-.booking-total-banner {
+/* ───── Récapitulatif du montant ───── */
+.booking-recap {
   display: grid;
-  gap: 14px;
-  padding: 18px;
-  border: 1px solid rgba(212, 175, 55, 0.28);
-  border-radius: 22px;
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.78) 0%, rgba(30, 41, 59, 0.72) 58%, rgba(139, 107, 18, 0.68) 100%);
-  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.14);
-  overflow: hidden;
-  isolation: isolate;
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
-  backdrop-filter: blur(18px) saturate(135%);
+  gap: 1rem;
+  margin-top: 1.1rem;
+  padding: 1.15rem 1.25rem 1.2rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
+  box-shadow: 0 20px 44px -42px rgba(15, 23, 42, 0.65);
 }
 
-.booking-total-banner-bottom {
-  margin-top: 18px;
+.booking-recap-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.34);
+}
+
+.booking-recap-heading {
+  display: grid;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.booking-recap-eyebrow {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.35rem;
+  color: #8a6414;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.booking-recap-heading h4 {
+  margin: 0;
+  color: #0b1220;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.booking-recap-heading p {
+  margin: 0.1rem 0 0;
+  color: #64748b;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.booking-recap-total {
+  display: grid;
+  gap: 0.1rem;
+  flex-shrink: 0;
+  padding: 0.55rem 0.95rem;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0b1220 0%, #1e293b 100%);
+  text-align: right;
+}
+
+.booking-recap-total span {
+  color: #d4af37;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.booking-recap-total strong {
+  color: #fefce8;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.booking-recap-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.booking-recap-lines {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.breakdown-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.28rem 0;
+  color: #334155;
+  font-size: 0.82rem;
+}
+
+.breakdown-line .breakdown-label {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.breakdown-line .breakdown-value {
+  color: #0f172a;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown-line.dotted {
+  padding-top: 0.45rem;
+  margin-top: 0.15rem;
+  border-top: 1px dashed rgba(148, 163, 184, 0.4);
+}
+
+.breakdown-total-line {
+  padding-top: 0.5rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid rgba(212, 175, 55, 0.4);
+}
+
+.breakdown-total-line .breakdown-label {
+  color: #0b1220;
+  font-weight: 800;
+}
+
+.breakdown-total-line .breakdown-value {
+  color: #0b1220;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.breakdown-line.tcsth-line .breakdown-label {
+  color: #8a6414;
+  font-weight: 700;
+}
+
+.breakdown-line .tcsth-value {
+  color: #b45309;
+  font-weight: 800;
+}
+
+.booking-recap-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.recap-kpi {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #e8edf4;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.recap-kpi-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #7c8798;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.recap-kpi-label i {
+  font-size: 0.55rem;
+  color: rgba(212, 175, 55, 0.9);
+}
+
+.recap-kpi strong {
+  color: #0f172a;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.25;
+  word-break: break-word;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-kpi strong.is-positive {
+  color: #059669;
+}
+
+.booking-recap-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px dashed rgba(148, 163, 184, 0.45);
+  border-radius: 12px;
+  color: #64748b;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.booking-recap-hint i {
+  margin-top: 0.18rem;
+  color: #94a3b8;
+  font-size: 0.72rem;
+}
+
+html[data-admin-theme="dark"] .booking-recap {
+  border-color: rgba(51, 65, 85, 0.95);
+  background: linear-gradient(180deg, #0f172a 0%, #0b1220 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+}
+
+html[data-admin-theme="dark"] .booking-recap-head {
+  border-color: rgba(51, 65, 85, 0.9);
+}
+
+html[data-admin-theme="dark"] .booking-recap-eyebrow {
+  color: #f4d03f;
+}
+
+html[data-admin-theme="dark"] .booking-recap-heading h4 {
+  color: #f8fafc;
+}
+
+html[data-admin-theme="dark"] .booking-recap-heading p {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .booking-recap-total {
+  border-color: rgba(212, 175, 55, 0.42);
+  background: linear-gradient(135deg, #16233b 0%, #1e293b 100%);
+}
+
+html[data-admin-theme="dark"] .booking-recap-total strong {
+  color: #fefce8;
+}
+
+html[data-admin-theme="dark"] .breakdown-line {
+  color: #cbd5e1;
+}
+
+html[data-admin-theme="dark"] .breakdown-line .breakdown-label {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .breakdown-line .breakdown-value {
+  color: #e2e8f0;
+}
+
+html[data-admin-theme="dark"] .breakdown-line.dotted {
+  border-top-color: rgba(71, 85, 105, 0.85);
+}
+
+html[data-admin-theme="dark"] .breakdown-total-line {
+  border-top-color: rgba(212, 175, 55, 0.35);
+}
+
+html[data-admin-theme="dark"] .breakdown-total-line .breakdown-label,
+html[data-admin-theme="dark"] .breakdown-total-line .breakdown-value {
+  color: #fefce8;
+}
+
+html[data-admin-theme="dark"] .breakdown-line.tcsth-line .breakdown-label {
+  color: #fde68a;
+}
+
+html[data-admin-theme="dark"] .breakdown-line .tcsth-value {
+  color: #fbbf24;
+}
+
+html[data-admin-theme="dark"] .recap-kpi {
+  border-color: rgba(51, 65, 85, 0.9);
+  background: rgba(30, 41, 59, 0.55);
+}
+
+html[data-admin-theme="dark"] .recap-kpi-label {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .recap-kpi-label i {
+  color: #f4d03f;
+}
+
+html[data-admin-theme="dark"] .recap-kpi strong {
+  color: #f8fafc;
+}
+
+html[data-admin-theme="dark"] .recap-kpi strong.is-positive {
+  color: #34d399;
+}
+
+html[data-admin-theme="dark"] .booking-recap-hint {
+  border-color: rgba(51, 65, 85, 0.9);
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .booking-recap-hint i {
+  color: #64748b;
 }
 
 .room-booking-note {
@@ -4692,115 +5242,6 @@ const printReservationJeton = async (booking) => {
 
 .stay-history-item strong {
   color: var(--gray-900);
-}
-
-.booking-total-main {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.booking-total-label {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.booking-total-value {
-  color: #ffffff;
-  font-size: 1.8rem;
-  line-height: 1.1;
-  font-weight: 900;
-}
-
-.booking-total-breakdown {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 8px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.breakdown-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.85rem;
-}
-
-.breakdown-line .breakdown-label {
-  font-weight: 600;
-}
-
-.breakdown-line .breakdown-value {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.breakdown-total-line {
-  padding-top: 6px;
-  margin-top: 4px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.25);
-  color: #ffffff;
-  font-size: 0.92rem;
-}
-
-.breakdown-line.dotted {
-  padding-top: 4px;
-  margin-top: 2px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.18);
-}
-
-.breakdown-line.tcsth-line .breakdown-label {
-  color: #fde68a;
-  font-weight: 700;
-}
-.breakdown-line .tcsth-value {
-  color: #fbbf24;
-  font-weight: 800;
-}
-
-.booking-total-hint {
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 0.82rem;
-  line-height: 1.45;
-}
-
-.booking-total-meta {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.booking-total-chip {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.booking-total-chip .chip-label {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.booking-total-chip strong {
-  color: #ffffff;
-  font-size: 0.92rem;
-  font-weight: 800;
-  word-break: break-word;
 }
 
 .form-group.full {
@@ -5007,239 +5448,368 @@ const printReservationJeton = async (booking) => {
 .room-service-groups {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .room-service-group {
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  border: 1px solid #e6ebf2;
   border-radius: 18px;
-  padding: 12px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  padding: 0.85rem 0.9rem 0.95rem;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
 }
 
 .room-service-group-head {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
   align-items: center;
-  margin-bottom: 10px;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.8rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.34);
 }
 
-.room-service-group-head strong {
-  color: var(--gray-900);
-  font-size: 0.93rem;
-  font-weight: 800;
+.rsg-room {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
 }
 
-.room-service-group-head small {
-  color: var(--gray-500);
-  font-size: 0.78rem;
+.rsg-badge {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0b1220 0%, #1e293b 100%);
+  color: #f4d03f;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 0.88rem;
   font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 10px 18px -14px rgba(2, 6, 23, 0.8);
 }
 
-.room-service-group-count {
-  color: var(--gray-600);
-  font-size: 0.72rem;
+.rsg-copy {
+  display: grid;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.rsg-copy strong {
+  color: #0b1220;
+  font-size: 0.88rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  line-height: 1.25;
+}
+
+.rsg-status {
+  width: fit-content;
+  font-size: 0.54rem;
+  padding: 0.1rem 0.4rem;
+}
+
+.rsg-count {
+  flex-shrink: 0;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.1);
+  color: #8a6414;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .room-service-flex {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.5rem;
 }
 
 .room-service-card {
-  border: 1px solid rgba(203, 213, 225, 0.9);
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid #e2e8f0;
   border-radius: 14px;
-  background: #fff;
-  min-width: 190px;
-  max-width: 203px;
-  flex: 1 1 210px;
-  padding: 10px 11px;
-  display: flex;
+  background: #ffffff;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
 
-  flex-direction: column;
-  gap: 8px;
+.room-service-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(212, 175, 55, 0.6);
+  box-shadow: 0 14px 24px -22px rgba(15, 23, 42, 0.6);
 }
 
 .room-service-card.is-active {
-  border-color: rgba(34, 197, 94, 0.55);
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+  border-color: rgba(212, 175, 55, 0.85);
+  background: linear-gradient(135deg, #0b1220 0%, #16233b 60%, #1e293b 100%);
+  box-shadow: 0 18px 30px -26px rgba(2, 6, 23, 0.75);
 }
 
 .room-service-card-top {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  align-items: center;
+  gap: 0.5rem;
 }
 
 .room-service-card-top strong {
-  color: var(--gray-900);
-  font-size: 0.84rem;
+  color: #0f172a;
+  font-size: 0.8rem;
   font-weight: 800;
+  line-height: 1.25;
 }
 
 .room-service-card-top span {
-  color: var(--gray-700);
-  font-size: 0.78rem;
+  flex-shrink: 0;
+  color: #0b1220;
+  font-size: 0.74rem;
   font-weight: 800;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.room-service-card.is-active .room-service-card-top strong {
+  color: #fefce8;
+}
+
+.room-service-card.is-active .room-service-card-top span {
+  color: #f4d03f;
 }
 
 .room-service-card-bottom {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 0.4rem;
 }
 
 .room-service-card-bottom small {
-  color: var(--gray-500);
+  color: #94a3b8;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rsc-line-total {
+  color: #8a6414;
   font-size: 0.7rem;
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.room-service-card.is-active .rsc-line-total {
+  color: #fde68a;
 }
 
 .room-service-stepper {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.1rem;
+  padding: 0.12rem;
+  border: 1px solid #e8edf4;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.room-service-card.is-active .room-service-stepper {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .room-service-step-btn {
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--gray-200);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--gray-700);
+  width: 24px;
+  height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.7rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #475569;
+  font-size: 0.6rem;
   cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.room-service-step-btn:hover:not(:disabled) {
+  background: rgba(212, 175, 55, 0.18);
+  color: #8a6414;
 }
 
 .room-service-step-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
+.room-service-card.is-active .room-service-step-btn {
+  color: #fefce8;
+}
+
+.room-service-card.is-active .room-service-step-btn:hover:not(:disabled) {
+  background: rgba(212, 175, 55, 0.24);
+  color: #f4d03f;
+}
+
 .room-service-qty {
-  min-width: 24px;
+  min-width: 20px;
   text-align: center;
-  color: var(--gray-900);
-  font-size: 0.82rem;
-  font-weight: 900;
+  color: #0f172a;
+  font-size: 0.76rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.room-service-card.is-active .room-service-qty {
+  color: #fefce8;
 }
 
 .room-service-card-stack {
-  max-width: none;
-  flex: 1 1 100%;
+  grid-column: 1 / -1;
+  gap: 0.6rem;
+}
+
+.room-service-card-stack > .room-service-card-top span {
+  padding: 0.14rem 0.45rem;
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.1);
+  color: #8a6414;
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .room-subservice-flex {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 0.45rem;
 }
 
 .room-subservice-card {
-  border: 1px solid rgba(203, 213, 225, 0.9);
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid #e8edf4;
   border-radius: 12px;
-  padding: 9px 10px;
-  min-width: 170px;
-  max-width: 220px;
-  flex: 1 1 180px;
-  background: #fff;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  background: #f8fafc;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.room-subservice-card:hover {
+  border-color: rgba(212, 175, 55, 0.55);
+  background: #ffffff;
 }
 
 .room-subservice-card.is-active {
-  border-color: rgba(59, 130, 246, 0.45);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  border-color: rgba(212, 175, 55, 0.8);
+  background: linear-gradient(135deg, #0b1220 0%, #1e293b 100%);
+  box-shadow: 0 14px 24px -22px rgba(2, 6, 23, 0.7);
 }
 
 .room-subservice-top {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0.4rem;
 }
 
 .room-subservice-top strong {
-  color: var(--gray-900);
-  font-size: 0.8rem;
+  color: #0f172a;
+  font-size: 0.76rem;
   font-weight: 800;
+  line-height: 1.25;
 }
 
 .room-subservice-top span {
-  color: var(--gray-700);
-  font-size: 0.74rem;
+  flex-shrink: 0;
+  color: #0b1220;
+  font-size: 0.72rem;
   font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.room-subservice-card.is-active .room-subservice-top strong {
+  color: #fefce8;
+}
+
+.room-subservice-card.is-active .room-subservice-top span {
+  color: #f4d03f;
+}
+
+.room-subservice-card.is-active .room-service-card-bottom small {
+  color: #94a3b8;
+}
+
+.room-subservice-card.is-active .room-service-stepper {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.room-subservice-card.is-active .room-service-step-btn {
+  color: #fefce8;
+}
+
+.room-subservice-card.is-active .room-service-step-btn:hover:not(:disabled) {
+  background: rgba(212, 175, 55, 0.24);
+  color: #f4d03f;
+}
+
+.room-subservice-card.is-active .room-service-qty {
+  color: #fefce8;
+}
+
+.room-subservice-card.is-active .rsc-line-total {
+  color: #fde68a;
 }
 
 .room-addons-empty {
   border-style: dashed;
 }
 
+/* ── Services additionnels (salle) — version compacte ── */
 .addon-item {
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  border-radius: 22px;
-  padding: 16px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.06);
+  border: 1px solid #e6ebf2;
+  border-radius: 16px;
+  background: #ffffff;
+  overflow: hidden;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.addon-item:hover {
+  border-color: rgba(212, 175, 55, 0.45);
+  box-shadow: 0 16px 30px -30px rgba(15, 23, 42, 0.6);
 }
 
 .addon-line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(250px, 290px);
-  gap: 14px;
-  align-items: stretch;
-}
-
-.addon-side {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-  padding: 16px;
-  border: 1px solid rgba(226, 232, 240, 0.95);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.92);
-}
-
-.addon-side-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.8rem 0.95rem;
 }
 
 .addon-toggle {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
   flex: 1;
-  min-height: 96px;
-  padding: 16px 18px;
-  border: 1px solid rgba(226, 232, 240, 0.95);
-  border-radius: 20px;
-  background: var(--white);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, transform 0.2s ease;
-}
-
-.addon-toggle:hover {
-  border-color: rgba(59, 130, 246, 0.22);
-  background: #f8fbff;
-  transform: translateY(-1px);
 }
 
 .addon-toggle input {
@@ -5248,185 +5818,229 @@ const printReservationJeton = async (booking) => {
   pointer-events: none;
 }
 
-.addon-toggle.is-active {
-  border-color: rgba(34, 197, 94, 0.38);
-  background: linear-gradient(180deg, rgba(34, 197, 94, 0.1) 0%, rgba(255, 255, 255, 0.98) 100%);
-  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.1);
-}
-
 .toggle-switch {
   position: relative;
-  width: 50px;
-  height: 30px;
+  width: 42px;
+  height: 24px;
   border-radius: 999px;
-  background: var(--gray-300);
+  background: #cbd5e1;
   flex-shrink: 0;
   transition: background 0.2s ease;
 }
 
 .toggle-knob {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 22px;
-  height: 22px;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--white);
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.18);
   transition: transform 0.2s ease;
 }
 
 .addon-toggle.is-active .toggle-switch {
-  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  background: linear-gradient(135deg, #d4af37 0%, #f4d03f 100%);
 }
 
 .addon-toggle.is-active .toggle-knob {
-  transform: translateX(20px);
+  transform: translateX(18px);
 }
 
 .addon-toggle-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  gap: 0.1rem;
   min-width: 0;
   flex: 1;
 }
 
 .addon-toggle-copy strong {
   color: var(--gray-900);
-  font-size: 1rem;
+  font-size: 0.88rem;
   font-weight: 800;
 }
 
 .addon-toggle-copy small {
-  color: var(--gray-500);
-  font-size: 0.82rem;
+  color: #94a3b8;
+  font-size: 0.72rem;
   line-height: 1.35;
+}
+
+.addon-toggle.is-active .addon-toggle-copy small {
+  color: #8a6414;
+}
+
+.addon-side {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.addon-side-top {
+  display: grid;
+  gap: 0.05rem;
+  justify-items: end;
+  text-align: right;
 }
 
 .addon-price {
   color: var(--gray-900);
   font-weight: 800;
   white-space: nowrap;
-  font-size: 1.05rem;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .addon-unit {
-  color: var(--gray-500);
-  font-size: 0.78rem;
+  color: #94a3b8;
+  font-size: 0.54rem;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .addon-qty-control {
-  display: grid;
-  gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.15rem;
+  border: 1px solid #e8edf4;
+  border-radius: 10px;
+  background: #f8fafc;
+  transition: opacity 0.18s ease;
 }
 
 .addon-qty-control.is-disabled {
-  opacity: 0.72;
+  opacity: 0.5;
 }
 
 .addon-qty-label {
-  color: var(--gray-500);
-  font-size: 0.75rem;
+  padding-left: 0.3rem;
+  color: #94a3b8;
+  font-size: 0.52rem;
   font-weight: 800;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .addon-stepper {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px;
-  border: 1px solid var(--gray-200);
-  border-radius: 16px;
-  background: #f8fafc;
+  gap: 0.1rem;
 }
 
 .addon-step-btn {
-  width: 42px;
-  height: 42px;
-  border: 1px solid var(--gray-200);
-  border-radius: 12px;
-  background: var(--white);
-  color: var(--gray-700);
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #475569;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  font-size: 0.6rem;
   cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  transition: background 0.18s ease, color 0.18s ease;
 }
 
 .addon-step-btn:hover:not(:disabled) {
-  border-color: rgba(37, 99, 235, 0.28);
-  color: #2563eb;
-  background: #eff6ff;
-  transform: translateY(-1px);
+  background: rgba(212, 175, 55, 0.18);
+  color: #8a6414;
 }
 
 .addon-step-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
 .addon-qty-input {
-  width: 100%;
-  min-width: 0;
-  height: 44px;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid var(--gray-200);
-  border-radius: 12px;
-  background: var(--white);
+  width: 36px;
+  min-width: 36px;
+  height: 26px;
+  min-height: 0 !important;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
   color: var(--gray-900);
-  font-size: 1rem;
+  font-size: 0.8rem;
   font-weight: 800;
   text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.addon-qty-input:focus {
+  box-shadow: none !important;
 }
 
 .addon-line-total {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: 42px;
-  padding: 0 14px;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid rgba(212, 175, 55, 0.35);
   border-radius: 999px;
-  background: #eff6ff;
-  color: #2563eb;
-  font-weight: 900;
+  background: rgba(212, 175, 55, 0.1);
+  color: #8a6414;
+  font-size: 0.64rem;
+  font-weight: 800;
   white-space: nowrap;
+}
+
+.addon-sub-block {
+  padding: 0.8rem 0.95rem 0.9rem;
+  border-top: 1px dashed rgba(148, 163, 184, 0.34);
+  background: #fbfcfe;
 }
 
 .addon-sub-head {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0.75rem;
   align-items: baseline;
-  margin-bottom: 10px;
+  margin-bottom: 0.55rem;
+}
+
+.addon-sub-head strong {
+  color: #0b1220;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.addon-sub-head .muted-line {
+  color: #94a3b8;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .addon-subs {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  gap: 0.4rem;
 }
 
 .addon-sub-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(250px, 290px);
-  gap: 14px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #e8edf4;
+  border-radius: 12px;
+  background: #ffffff;
 }
 
 .addon-sub-line {
   display: flex;
-  gap: 12px;
+  gap: 0.75rem;
   align-items: center;
 }
-
 .services-preview {
   display: flex;
   flex-direction: column;
@@ -5510,6 +6124,31 @@ html[data-admin-theme="dark"] .room-subservice-card {
   background: rgba(15, 23, 42, 0.9);
 }
 
+html[data-admin-theme="dark"] .room-service-card.is-active,
+html[data-admin-theme="dark"] .room-subservice-card.is-active {
+  border-color: rgba(212, 175, 55, 0.8);
+  background: linear-gradient(135deg, #0b1220 0%, #16233b 60%, #1e293b 100%);
+}
+
+html[data-admin-theme="dark"] .rsg-copy strong {
+  color: #f8fafc;
+}
+
+html[data-admin-theme="dark"] .rsg-count {
+  border-color: rgba(212, 175, 55, 0.3);
+  background: rgba(212, 175, 55, 0.14);
+  color: #f4d03f;
+}
+
+html[data-admin-theme="dark"] .rsc-line-total {
+  color: #fcd34d;
+}
+
+html[data-admin-theme="dark"] .addon-sub-row {
+  border-color: #334155;
+  background: rgba(15, 23, 42, 0.76);
+}
+
 html[data-admin-theme="dark"] .room-service-card-top span,
 html[data-admin-theme="dark"] .room-subservice-top span {
   color: #cbd5e1;
@@ -5519,6 +6158,15 @@ html[data-admin-theme="dark"] .room-service-step-btn {
   border-color: rgba(71, 85, 105, 0.95);
   background: rgba(30, 41, 59, 0.9);
   color: #e2e8f0;
+}
+
+html[data-admin-theme="dark"] .room-service-stepper {
+  border-color: #334155;
+  background: rgba(15, 23, 42, 0.85);
+}
+
+html[data-admin-theme="dark"] .addon-sub-head strong {
+  color: #f8fafc;
 }
 
 html[data-admin-theme="dark"] .addons-empty-state strong {
@@ -5914,11 +6562,23 @@ html[data-admin-theme="dark"] .selected-period-value {
   .entity-view-grid { grid-template-columns: 1fr; }
   .entity-view-item { flex-direction: column; }
   .entity-view-value { text-align: left; }
-  .booking-total-banner {
-    padding: 16px;
+  .booking-recap {
+    padding: 0.95rem 0.9rem 1rem;
   }
-  .booking-total-meta {
-    grid-template-columns: 1fr 1fr;
+  .booking-recap-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.7rem;
+  }
+  .booking-recap-total {
+    justify-items: start;
+    text-align: left;
+  }
+  .booking-recap-body {
+    grid-template-columns: 1fr;
+  }
+  .booking-recap-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .addon-line {
     flex-direction: column;
@@ -6012,11 +6672,15 @@ html[data-admin-theme="dark"] .selected-period-value {
 }
 
 @media (max-width: 480px) {
-  .booking-total-meta {
-    grid-template-columns: 1fr;
+  .booking-recap-total strong {
+    font-size: 1.18rem;
   }
-  .booking-total-value {
-    font-size: 1.5rem;
+  .booking-recap-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+  .recap-kpi {
+    padding: 0.45rem 0.55rem;
   }
 }
 
@@ -6710,4 +7374,959 @@ html[data-admin-theme="dark"] .selected-period-value {
     grid-template-columns: 1fr;
   }
 }
+
+/* ───────── Nouvelle réservation — redesign ───────── */
+.booking-form-shell {
+  gap: 1.1rem;
+}
+
+/* Héro */
+.booking-form-shell .booking-form-hero {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 1.15rem;
+  padding: 1.35rem 1.4rem 1.1rem;
+  border: 1px solid #1e293b;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #0b1220 0%, #111827 55%, #1f2937 100%);
+  box-shadow: 0 26px 52px -38px rgba(2, 6, 23, 0.7);
+  color: #f8fafc;
+}
+
+.bfh-glow {
+  position: absolute;
+  top: -190px;
+  right: -90px;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.3), transparent 66%);
+}
+
+.bfh-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 42px 42px;
+  -webkit-mask-image: radial-gradient(ellipse at 78% 0%, #000 16%, transparent 72%);
+  mask-image: radial-gradient(ellipse at 78% 0%, #000 16%, transparent 72%);
+}
+
+.bfh-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+}
+
+.bfh-copy {
+  display: grid;
+  gap: 0.45rem;
+  max-width: 36rem;
+}
+
+.booking-form-shell .booking-form-eyebrow {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid rgba(212, 175, 55, 0.36);
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.13);
+  color: #f4d03f;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.booking-form-shell .booking-form-eyebrow i {
+  font-size: 0.58rem;
+}
+
+.booking-form-shell .booking-form-hero-copy h3 {
+  margin: 0;
+  color: #fefce8;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+.booking-form-shell .booking-form-hero-copy p {
+  margin: 0;
+  max-width: 34rem;
+  color: #cbd5e1;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.bfh-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+.bfh-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bfh-badge i {
+  color: #d4af37;
+  font-size: 0.68rem;
+}
+
+.bfh-badge.is-gold {
+  border-color: rgba(212, 175, 55, 0.38);
+  background: rgba(212, 175, 55, 0.14);
+  color: #fde68a;
+}
+
+.bfh-collapse-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.32rem 0.68rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.bfh-collapse-all:hover {
+  border-color: rgba(212, 175, 55, 0.55);
+  background: rgba(212, 175, 55, 0.14);
+  color: #fde68a;
+}
+
+.bfh-collapse-all:focus-visible {
+  outline: 2px solid rgba(212, 175, 55, 0.65);
+  outline-offset: 2px;
+}
+
+.bfh-collapse-all i {
+  color: #d4af37;
+  font-size: 0.58rem;
+}
+
+.bfh-steps {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.9rem 0.15rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  list-style: none;
+}
+
+.bfh-step {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.bfh-step-dot {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  color: #94a3b8;
+  font-size: 0.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.bfh-step.done .bfh-step-dot {
+  border-color: rgba(212, 175, 55, 0.55);
+  background: linear-gradient(135deg, #d4af37 0%, #f4d03f 100%);
+  color: #0b1220;
+}
+
+.bfh-step-copy {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.bfh-step-copy strong {
+  color: #e2e8f0;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.bfh-step-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #94a3b8;
+  font-size: 0.64rem;
+}
+
+.bfh-step.done .bfh-step-copy strong {
+  color: #fefce8;
+}
+
+/* Sections */
+.booking-form-shell .booking-form-section {
+  position: relative;
+  padding: 1.05rem 1.15rem 1.2rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 20px 44px -42px rgba(15, 23, 42, 0.65);
+}
+
+.booking-form-shell .booking-form-section-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.34);
+}
+
+.booking-form-shell .booking-form-section.is-collapsed {
+  padding-bottom: 1.05rem;
+}
+
+.booking-form-shell .booking-form-section.is-collapsed .booking-form-section-head {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.bfs-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.bfs-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.bfs-toggle:hover {
+  border-color: rgba(212, 175, 55, 0.7);
+  background: rgba(212, 175, 55, 0.1);
+  color: #8a6414;
+  box-shadow: 0 8px 18px -16px rgba(138, 100, 20, 0.9);
+}
+
+.bfs-toggle:focus-visible {
+  outline: 2px solid rgba(212, 175, 55, 0.65);
+  outline-offset: 2px;
+}
+
+.bfs-toggle i {
+  font-size: 0.55rem;
+}
+
+.bfs-body {
+  display: grid;
+  min-width: 0;
+}
+
+.booking-form-section-head p.bfs-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.18rem 0 0;
+  max-width: 100%;
+  color: #8a6414;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.booking-form-section-head p.bfs-summary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.booking-form-section-head p.bfs-summary i {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+}
+
+html[data-admin-theme="dark"] .bfs-toggle {
+  border-color: #334155;
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+}
+
+html[data-admin-theme="dark"] .bfs-toggle:hover {
+  border-color: rgba(212, 175, 55, 0.55);
+  background: rgba(212, 175, 55, 0.14);
+  color: #f4d03f;
+}
+
+html[data-admin-theme="dark"] .booking-form-section-head p.bfs-summary {
+  color: #f4d03f;
+}
+
+.bfs-number {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #0b1220 0%, #1e293b 100%);
+  color: #f4d03f;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 12px 22px -16px rgba(2, 6, 23, 0.75);
+}
+
+.bfs-copy {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.bfs-kicker {
+  color: #8a6414;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.bfs-copy h4 {
+  margin: 0;
+  color: #0b1220;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.bfs-copy p {
+  margin: 0.1rem 0 0;
+  max-width: 40rem;
+  color: #64748b;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.bfs-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.62rem;
+  border: 1px solid rgba(34, 197, 94, 0.32);
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.1);
+  color: #15803d;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Type de réservation */
+.booking-type-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.bts-option {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.bts-option:hover {
+  transform: translateY(-1px);
+  border-color: rgba(212, 175, 55, 0.55);
+  box-shadow: 0 16px 28px -24px rgba(15, 23, 42, 0.55);
+}
+
+.bts-option.active {
+  border-color: rgba(212, 175, 55, 0.85);
+  background: linear-gradient(135deg, #0b1220 0%, #16233b 60%, #1e293b 100%);
+  box-shadow: 0 20px 34px -26px rgba(2, 6, 23, 0.7);
+}
+
+.bts-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: rgba(212, 175, 55, 0.14);
+  color: #8a6414;
+  font-size: 0.85rem;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.bts-body {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.bts-body strong {
+  color: #0f172a;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.bts-body small {
+  color: #64748b;
+  font-size: 0.68rem;
+}
+
+.bts-check {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed rgba(148, 163, 184, 0.7);
+  border-radius: 50%;
+  color: transparent;
+  font-size: 0.55rem;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.bts-option.active .bts-icon {
+  background: rgba(212, 175, 55, 0.18);
+  color: #f4d03f;
+}
+
+.bts-option.active .bts-body strong {
+  color: #fefce8;
+}
+
+.bts-option.active .bts-body small {
+  color: #94a3b8;
+}
+
+.bts-option.active .bts-check {
+  border-style: solid;
+  border-color: rgba(212, 175, 55, 0.9);
+  background: linear-gradient(135deg, #d4af37 0%, #f4d03f 100%);
+  color: #0b1220;
+}
+
+/* Réservation pour */
+.customer-kind-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.cks-option {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.cks-option:hover {
+  transform: translateY(-1px);
+  border-color: rgba(212, 175, 55, 0.55);
+  box-shadow: 0 16px 28px -24px rgba(15, 23, 42, 0.55);
+}
+
+.cks-option:focus-visible {
+  outline: 2px solid rgba(212, 175, 55, 0.65);
+  outline-offset: 2px;
+}
+
+.cks-option.active {
+  border-color: rgba(212, 175, 55, 0.8);
+  background: linear-gradient(180deg, #fffdf6 0%, #fff7e6 100%);
+  box-shadow: 0 16px 28px -26px rgba(138, 100, 20, 0.7);
+}
+
+.cks-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.14);
+  color: #64748b;
+  font-size: 0.8rem;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.cks-copy {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.cks-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #0f172a;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.cks-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #64748b;
+  font-size: 0.66rem;
+}
+
+.cks-check {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed rgba(148, 163, 184, 0.7);
+  border-radius: 50%;
+  color: transparent;
+  font-size: 0.5rem;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.cks-option.active .cks-icon {
+  background: rgba(212, 175, 55, 0.22);
+  color: #8a6414;
+}
+
+.cks-option.active .cks-copy small {
+  color: #8a6414;
+}
+
+.cks-option.active .cks-check {
+  border-style: solid;
+  border-color: rgba(212, 175, 55, 0.9);
+  background: linear-gradient(135deg, #d4af37 0%, #f4d03f 100%);
+  color: #0b1220;
+}
+
+html[data-admin-theme="dark"] .cks-option {
+  border-color: #334155;
+  background: rgba(15, 23, 42, 0.72);
+}
+
+html[data-admin-theme="dark"] .cks-option:hover {
+  border-color: rgba(212, 175, 55, 0.5);
+}
+
+html[data-admin-theme="dark"] .cks-icon {
+  background: rgba(212, 175, 55, 0.16);
+  color: #f4d03f;
+}
+
+html[data-admin-theme="dark"] .cks-copy strong {
+  color: #f8fafc;
+}
+
+html[data-admin-theme="dark"] .cks-copy small {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .cks-option.active {
+  border-color: rgba(212, 175, 55, 0.75);
+  background: linear-gradient(135deg, #0b1220 0%, #16233b 60%, #1e293b 100%);
+  box-shadow: 0 18px 30px -26px rgba(2, 6, 23, 0.8);
+}
+
+html[data-admin-theme="dark"] .cks-option.active .cks-copy small {
+  color: #f4d03f;
+}
+
+html[data-admin-theme="dark"] .cks-check {
+  border-color: rgba(148, 163, 184, 0.55);
+}
+
+/* Champs plus soignés dans cette modale */
+.booking-form-shell .form-label {
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.booking-form-shell .customer-lookup-card,
+.booking-form-shell .quick-customer-card {
+  border-color: #e2e8f0;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+.booking-form-shell .organization-booking-note,
+.booking-form-shell .organization-room-note {
+  border-color: rgba(212, 175, 55, 0.35);
+  background: linear-gradient(180deg, #fffdf6 0%, #ffffff 100%);
+}
+
+.booking-form-shell .room-booking-note {
+  border-color: rgba(212, 175, 55, 0.3);
+  background: linear-gradient(135deg, #fffdf6 0%, #f8fafc 100%);
+}
+
+.booking-form-shell .customer-result-item:hover {
+  border-color: rgba(212, 175, 55, 0.45);
+  background: rgba(212, 175, 55, 0.08);
+}
+
+/* Pied de modale */
+:global(.modal-content:has(.booking-form-shell)) {
+  border-radius: 26px;
+  overflow: hidden;
+}
+
+:global(.modal-content:has(.booking-form-shell) .modal-header) {
+  padding: 1.1rem 1.6rem;
+}
+
+:global(.modal-content:has(.booking-form-shell) .modal-header h3) {
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+:global(.modal-content:has(.booking-form-shell) .modal-body) {
+  padding: 1.1rem 1.6rem 1.5rem;
+  background: #f8fafc;
+}
+
+:global(.modal-content:has(.booking-form-shell) .modal-footer) {
+  padding: 0.95rem 1.6rem;
+  border-top: 1px solid #e8edf4;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.booking-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.bmf-total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.38rem 0.85rem;
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  border-radius: 14px;
+  background: rgba(212, 175, 55, 0.1);
+}
+
+.bmf-total-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #8a6414;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.bmf-total-value {
+  color: #0b1220;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bmf-total-hint {
+  color: #94a3b8;
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.bmf-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+/* Thème sombre */
+html[data-admin-theme="dark"] .booking-form-shell .booking-form-section {
+  border-color: rgba(51, 65, 85, 0.95);
+  background: linear-gradient(180deg, #0f172a 0%, #0b1220 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+}
+
+html[data-admin-theme="dark"] .bfs-copy h4 {
+  color: #f8fafc;
+}
+
+html[data-admin-theme="dark"] .bfs-kicker {
+  color: #f4d03f;
+}
+
+html[data-admin-theme="dark"] .bfs-copy p {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .bfs-number {
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  background: rgba(30, 41, 59, 0.92);
+}
+
+html[data-admin-theme="dark"] .bfs-status {
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.12);
+  color: #86efac;
+}
+
+html[data-admin-theme="dark"] .bts-option {
+  border-color: rgba(51, 65, 85, 0.95);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(15, 23, 42, 0.8) 100%);
+}
+
+html[data-admin-theme="dark"] .bts-body strong {
+  color: #f8fafc;
+}
+
+html[data-admin-theme="dark"] .bts-body small {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .bts-icon {
+  background: rgba(212, 175, 55, 0.16);
+  color: #f4d03f;
+}
+
+html[data-admin-theme="dark"] .bts-check {
+  border-color: rgba(71, 85, 105, 0.95);
+}
+
+html[data-admin-theme="dark"] .bts-option.active {
+  border-color: rgba(212, 175, 55, 0.85);
+  background: linear-gradient(135deg, #0b1220 0%, #16233b 60%, #1e293b 100%);
+}
+
+html[data-admin-theme="dark"] .bts-option.active .bts-body strong {
+  color: #fefce8;
+}
+
+html[data-admin-theme="dark"] .booking-form-shell .form-label {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .booking-form-shell .customer-lookup-card,
+html[data-admin-theme="dark"] .booking-form-shell .quick-customer-card {
+  border-color: rgba(51, 65, 85, 0.95);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.76) 100%);
+}
+
+html[data-admin-theme="dark"] .booking-form-shell .organization-booking-note,
+html[data-admin-theme="dark"] .booking-form-shell .organization-room-note {
+  border-color: rgba(212, 175, 55, 0.28);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.82) 100%);
+}
+
+html[data-admin-theme="dark"] .booking-form-shell .room-booking-note {
+  border-color: rgba(212, 175, 55, 0.26);
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.82) 100%);
+}
+
+html[data-admin-theme="dark"] .bmf-total {
+  border-color: rgba(212, 175, 55, 0.3);
+  background: rgba(212, 175, 55, 0.12);
+}
+
+html[data-admin-theme="dark"] .bmf-total-label {
+  color: #f4d03f;
+}
+
+html[data-admin-theme="dark"] .bmf-total-value {
+  color: #fefce8;
+}
+
+:global(html[data-admin-theme="dark"] .modal-content:has(.booking-form-shell) .modal-body) {
+  background: #081224;
+}
+
+:global(html[data-admin-theme="dark"] .modal-content:has(.booking-form-shell) .modal-footer) {
+  border-color: #1e293b;
+  background: rgba(8, 18, 36, 0.94);
+}
+
+:global(html[data-admin-theme="dark"] .modal-content:has(.booking-form-shell) .modal-header) {
+  border-color: #1e293b;
+}
+
+@media (max-width: 640px) {
+  .booking-form-shell .booking-form-hero {
+    padding: 1.1rem 1rem 0.95rem;
+  }
+
+  .bfh-badges {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .bfh-steps {
+    grid-template-columns: 1fr;
+    gap: 0.45rem;
+  }
+
+  .bfh-step-copy small {
+    white-space: normal;
+  }
+
+  .booking-form-shell .booking-form-section {
+    padding: 0.9rem 0.85rem 1rem;
+  }
+
+  .booking-form-shell .booking-form-section-head {
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: start;
+    gap: 0.6rem 0.7rem;
+  }
+
+  .bfs-number {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+  }
+
+  .bfs-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    gap: 0.4rem;
+  }
+
+  .booking-form-section-head p.bfs-summary span {
+    white-space: normal;
+  }
+
+  .bfs-status {
+    grid-column: auto;
+    justify-self: start;
+  }
+
+  .booking-type-switch {
+    grid-template-columns: 1fr;
+  }
+
+  .customer-kind-switch {
+    grid-template-columns: 1fr;
+  }
+
+  .booking-modal-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .bmf-total {
+    justify-content: space-between;
+  }
+
+  .bmf-actions {
+    width: 100%;
+  }
+
+  .bmf-actions .btn {
+    flex: 1;
+  }
+
+  :global(.modal-content:has(.booking-form-shell) .modal-header),
+  :global(.modal-content:has(.booking-form-shell) .modal-footer) {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  :global(.modal-content:has(.booking-form-shell) .modal-body) {
+    padding: 0.9rem 0.85rem 1.2rem;
+  }
+}
+
 </style>

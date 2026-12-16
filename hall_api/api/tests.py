@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from .models import Booking, Controle, Hall, Payment, Room
+from .models import Booking, Controle, Hall, Payment, Personnel, Room
 from .views import _compute_booking_totals, _compute_room_addons_total
 
 
@@ -435,3 +435,81 @@ class PaymentInvoiceEmailTests(TestCase):
         html_content = mail.outbox[0].alternatives[0][0]
         self.assertIn('Remise accordée', html_content)
         self.assertIn('Promotion speciale', html_content)
+
+
+class BookingRoomCancellationApiTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.owner = get_user_model().objects.create_user(
+            username='owner',
+            password='test-pass-123',
+            is_staff=True,
+        )
+        self.client.force_authenticate(self.owner)
+        self.room = Room.objects.create(
+            name='Chambre Annulation',
+            room_number='401',
+            room_type='double',
+            capacity=2,
+            price_per_night='50000.00',
+        )
+        self.start = timezone.localdate() + timedelta(days=10)
+
+    def _create_room_booking(self):
+        response = self.client.post('/api/bookings/', {
+            'booking_type': 'room',
+            'room': self.room.id,
+            'room_ids': [self.room.id],
+            'customer_kind': 'individual',
+            'customer_name': 'Client Absent',
+            'customer_phone': '0788000001',
+            'customer_email': '',
+            'event_type': 'Séjour',
+            'start_date': str(self.start),
+            'end_date': str(self.start + timedelta(days=1)),
+            'total_price': '0.00',
+            'discount_amount': '0.00',
+            'additional_services_selected': [],
+        }, format='json')
+        self.assertEqual(response.status_code, 201, getattr(response, 'data', None))
+        return Booking.objects.get(id=response.data['id'])
+
+    def test_manager_can_remove_room_reservation_from_checkin_with_note(self):
+        booking = self._create_room_booking()
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.status, 'reserved')
+
+        response = self.client.post(
+            f'/api/bookings/{booking.id}/cancel-room-reservation/',
+            {'note': 'Client absent'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 200, getattr(response, 'data', None))
+        booking.refresh_from_db()
+        self.room.refresh_from_db()
+        self.assertEqual(booking.status, 'cancelled')
+        self.assertEqual(booking.cancellation_note, 'Client absent')
+        self.assertEqual(self.room.status, 'available')
+
+    def test_receptionist_cannot_remove_room_reservation_from_checkin(self):
+        receptionist = get_user_model().objects.create_user(
+            username='reception',
+            password='test-pass-123',
+            is_staff=True,
+        )
+        Personnel.objects.create(user=receptionist, name='Reception', role='receptionniste')
+        booking = self._create_room_booking()
+        self.client.force_authenticate(receptionist)
+
+        response = self.client.post(
+            f'/api/bookings/{booking.id}/cancel-room-reservation/',
+            {'note': 'Non autorisé'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 403)
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, 'pending')
+        self.assertEqual(booking.cancellation_note, '')
+

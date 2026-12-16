@@ -953,6 +953,11 @@ def _can_delete_booking(user):
     role = _staff_role_key(user)
     return role in {'super_admin', 'proprietaire', 'gestionnaire', 'receptionniste'}
 
+
+def _can_remove_checkin_reservation(user):
+    role = _staff_role_key(user)
+    return role in {'super_admin', 'proprietaire', 'gestionnaire', 'gerant'}
+
 def _notification_recipients(_category):
     recipients = []
     for user in get_user_model().objects.filter(is_active=True).distinct():
@@ -1836,6 +1841,34 @@ class BookingViewSet(viewsets.ModelViewSet):
             return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         booking.updated_by = _actor(request)
         booking.save(update_fields=['updated_by', 'updated_at'])
+        return Response(self.get_serializer(booking).data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post'], url_path='cancel-room-reservation')
+    def cancel_room_reservation(self, request, pk=None):
+        if not _can_remove_checkin_reservation(request.user):
+            return Response(
+                {'detail': "Retrait de réservation non autorisé pour ce rôle"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        booking = self.get_object()
+        if booking.booking_type != 'room' or not _get_booking_rooms(booking):
+            return Response({'detail': 'Action disponible uniquement pour une réservation de chambre'}, status=status.HTTP_400_BAD_REQUEST)
+        if booking.status == 'cancelled':
+            return Response({'detail': 'Cette réservation est déjà annulée'}, status=status.HTTP_400_BAD_REQUEST)
+        stays = _get_booking_room_stays(booking)
+        if any(stay.get('checked_in_at') for stay in stays):
+            return Response(
+                {'detail': "Impossible de retirer une réservation dont un séjour est déjà en cours"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        note = str(request.data.get('note') or '').strip()
+        booking.status = 'cancelled'
+        booking.cancellation_note = note
+        booking.updated_by = _actor(request)
+        booking.save(update_fields=['status', 'cancellation_note', 'updated_by', 'updated_at'])
+        _sync_room_status_for_booking(booking, 'none')
+        for room in _get_booking_rooms(booking):
+            _refresh_room_reservation_state(room)
         return Response(self.get_serializer(booking).data, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=['post'], url_path='check-in')

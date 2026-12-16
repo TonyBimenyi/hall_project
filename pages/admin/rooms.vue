@@ -173,6 +173,13 @@
               <button v-if="Number(booking.remaining_amount || 0) > 0" class="btn btn-outline btn-sm" @click="openPaymentForBooking(booking)">Paiement</button>
               <button class="btn btn-primary btn-sm" :class="{ 'is-loading': isStayActionLoading(booking, 'check_in') }" :disabled="stayActionLoadingId || !booking.can_check_in" @click="openStayModal(booking, 'check_in')">Check-in</button>
               <button class="btn btn-outline btn-sm" @click="openBookingDetails(booking)">Détails</button>
+              <button
+                v-if="canRemoveCheckinReservation && booking.can_remove_reservation"
+                class="btn btn-outline btn-sm remove-reservation-btn"
+                @click="openRemoveReservationModal(booking)"
+              >
+                Retirer
+              </button>
             </div>
           </div>
         </div>
@@ -719,6 +726,10 @@
               <div class="entity-view-item"><span class="entity-view-label">Check-out</span><span class="entity-view-value">{{ selectedDeskBooking.checked_out_at ? formatDeskDateTime(selectedDeskBooking.checked_out_at) : 'Non effectué' }}</span></div>
               <div class="entity-view-item"><span class="entity-view-label">Créé par</span><span class="entity-view-value">{{ selectedDeskBooking.created_by_name || '-' }}</span></div>
               <div class="entity-view-item"><span class="entity-view-label">Dernière action</span><span class="entity-view-value">{{ selectedDeskBooking.updated_by_name || selectedDeskBooking.created_by_name || '-' }}</span></div>
+              <div v-if="selectedDeskBooking.cancellation_note" class="entity-view-item">
+                <span class="entity-view-label">Note d'annulation</span>
+                <span class="entity-view-value" style="white-space: pre-line;">{{ selectedDeskBooking.cancellation_note }}</span>
+              </div>
             </div>
           </section>
         </div>
@@ -883,6 +894,47 @@
       </template>
     </AdminAppModal>
 
+    <AdminAppModal v-model="showRemoveReservationModal" title="Retirer la réservation" width="560px">
+      <div v-if="selectedRemoveReservation" class="stay-modal-shell">
+        <div class="stay-modal-summary">
+          <div><strong>Réservation:</strong> {{ selectedRemoveReservation.code || getBookingDisplayId(selectedRemoveReservation.booking) }}</div>
+          <div><strong>Chambre:</strong> {{ selectedRemoveReservation.room_display || '-' }}</div>
+          <div><strong>Client:</strong> {{ selectedRemoveReservation.customer_name || '-' }}</div>
+          <div><strong>Période:</strong> {{ formatDateRange(selectedRemoveReservation.start_date, selectedRemoveReservation.end_date) }}</div>
+        </div>
+
+        <div class="stay-modal-warning">
+          <div class="smw-icon"><i class="fas fa-triangle-exclamation"></i></div>
+          <div class="smw-body">
+            <strong>Retrait direct du check-in</strong>
+            <p>Cette réservation sera annulée sans passer par le check-in puis le check-out. La chambre sera immédiatement remise à disposition. Cette action est irréversible.</p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Note / motif du retrait (optionnel)</label>
+          <textarea
+            v-model="removeReservationNote"
+            class="form-textarea"
+            rows="3"
+            placeholder="Ex: Client absent, annulation par téléphone, erreur de réservation..."
+          ></textarea>
+          <small class="form-hint">Cette note sera enregistrée avec la réservation annulée.</small>
+        </div>
+      </div>
+      <template #footer>
+        <button class="btn btn-outline" @click="closeRemoveReservationModal">Annuler</button>
+        <button
+          class="btn btn-danger"
+          :class="{ 'is-loading': removingReservation }"
+          :disabled="removingReservation"
+          @click="removeReservationFromCheckin"
+        >
+          Retirer la réservation
+        </button>
+      </template>
+    </AdminAppModal>
+
     <AdminAppModal v-model="showViewModal" title="Détails de la chambre" width="620px">
       <div v-if="selectedRoom" class="entity-view-modal">
         <div class="entity-view-hero">
@@ -985,11 +1037,15 @@ const showDeleteModal = ref(false)
 const showDeskBookingModal = ref(false)
 const showDeskPaymentModal = ref(false)
 const showStayModal = ref(false)
+const showRemoveReservationModal = ref(false)
 const currentUser = ref({})
 const isEditing = ref(false)
 const selectedRoom = ref(null)
 const selectedDeskBooking = ref(null)
 const selectedRoomStay = ref(null)
+const selectedRemoveReservation = ref(null)
+const removeReservationNote = ref('')
+const removingReservation = ref(false)
 const openActionsId = ref(null)
 const isMobile = ref(false)
 const frontdeskSearch = ref('')
@@ -1003,6 +1059,7 @@ const stayActionType = ref('')
 const savingStayAction = ref(false)
 const activeDeskTab = ref('checkin')
 const canManageFacilitiesCatalog = computed(() => canManageFacilities(currentUser.value))
+const canRemoveCheckinReservation = computed(() => ['super_admin', 'proprietaire', 'gestionnaire', 'gerant'].includes(getRoleKey(currentUser.value)))
 const showRoomStats = computed(() => getRoleKey(currentUser.value) !== 'receptionniste')
 
 const roomTypeOptions = [
@@ -1112,6 +1169,7 @@ const roomStayRepresentativeId = (roomStay) => {
   }
 }
 const roomStayEntries = computed(() => roomBookings.value.flatMap((booking) => {
+  const bookingHasCheckedInStay = normalizedRoomStays(booking).some(stay => stay?.checked_in_at)
   return normalizedRoomStays(booking).map((stay) => ({
     id: `${booking.id}-${stay.room_id}`,
     booking_id: booking.id,
@@ -1119,6 +1177,7 @@ const roomStayEntries = computed(() => roomBookings.value.flatMap((booking) => {
     code: booking.code,
     booking_status: booking.status,
     customer_name: booking.customer_name,
+    cancellation_note: booking.cancellation_note || '',
     customer_email: booking.customer_email,
     customer_phone: booking.customer_phone,
     customer_kind: booking.customer_kind,
@@ -1143,6 +1202,7 @@ const roomStayEntries = computed(() => roomBookings.value.flatMap((booking) => {
     guest_count: Number(stay.guest_count || 0),
     can_check_in: Boolean(String(booking.status || '') !== 'cancelled' && !stay.checked_in_at),
     can_check_out: Boolean(String(booking.status || '') !== 'cancelled' && stay.checked_in_at && !stay.checked_out_at),
+    can_remove_reservation: Boolean(String(booking.status || '') !== 'cancelled' && !bookingHasCheckedInStay),
   }))
 }))
 const pendingArrivalBookings = computed(() => roomStayEntries.value
@@ -1467,6 +1527,47 @@ const closeStayModal = () => {
   showStayModal.value = false
   selectedRoomStay.value = null
   resetStayForm()
+}
+const openRemoveReservationModal = (roomStay) => {
+  if (!canRemoveCheckinReservation.value) {
+    notify("Vous n'avez pas l'autorisation de retirer une réservation", 'warning')
+    return
+  }
+  if (!roomStay?.booking_id) return
+  selectedRemoveReservation.value = roomStay
+  removeReservationNote.value = ''
+  showRemoveReservationModal.value = true
+}
+const closeRemoveReservationModal = () => {
+  if (removingReservation.value) return
+  showRemoveReservationModal.value = false
+  selectedRemoveReservation.value = null
+  removeReservationNote.value = ''
+}
+const removeReservationFromCheckin = async () => {
+  if (!canRemoveCheckinReservation.value) {
+    notify("Vous n'avez pas l'autorisation de retirer une réservation", 'warning')
+    return
+  }
+  const stay = selectedRemoveReservation.value
+  const bookingId = stay?.booking_id || stay?.booking?.id
+  if (!bookingId || removingReservation.value) return
+  removingReservation.value = true
+  try {
+    await api.post(`bookings/${bookingId}/cancel-room-reservation/`, {
+      note: String(removeReservationNote.value || '').trim(),
+    })
+    notify('Réservation retirée du check-in', 'success')
+    showRemoveReservationModal.value = false
+    selectedRemoveReservation.value = null
+    removeReservationNote.value = ''
+    await Promise.all([fetchRooms(), fetchBookings()])
+  } catch (error) {
+    const data = error?.response?.data || {}
+    notify(data.detail || 'Impossible de retirer la réservation', 'danger')
+  } finally {
+    removingReservation.value = false
+  }
 }
 const roomStayLoadingKey = (roomStay, action) => `${roomStay?.booking_id || roomStay?.id}-${roomStay?.room_id || ''}-${action}`
 const isStayActionLoading = (roomStay, action) => stayActionLoadingId.value === roomStayLoadingKey(roomStay, action)
@@ -2266,6 +2367,28 @@ const deleteRoom = async () => {
   justify-content: flex-end;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+.remove-reservation-btn {
+  color: #b91c1c;
+  border-color: color-mix(in srgb, #dc2626 45%, transparent);
+}
+
+.remove-reservation-btn:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+
+:global(html[data-admin-theme="dark"]) .remove-reservation-btn {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+:global(html[data-admin-theme="dark"]) .remove-reservation-btn:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
 }
 
 .desk-empty {

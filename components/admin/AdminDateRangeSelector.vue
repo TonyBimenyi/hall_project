@@ -221,7 +221,7 @@ const selectedPeriodHint = computed(() => {
   line-height: 1.3;
 }
 
-:global(html[data-admin-theme="dark"]) .calendar-top strong {
+html[data-admin-theme="dark"] .calendar-top strong {
   color: #f8fafc;
 }
 .calendar-nav {
@@ -342,5 +342,72 @@ const selectedPeriodHint = computed(() => {
   color: #64748b;
   font-size: 0.85rem;
   line-height: 1.45;
+}
+
+/* ─── Thème sombre ─── */
+html[data-admin-theme="dark"] .icon-btn {
+  border-color: #334155;
+  background: #0f172a;
+  color: #cbd5e1;
+}
+
+html[data-admin-theme="dark"] .icon-btn:hover {
+  border-color: #475569;
+  background: #1e293b;
+}
+
+html[data-admin-theme="dark"] .weekday-row {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .day-cell {
+  border-color: #334155;
+  background: #0f172a;
+  color: #cbd5e1;
+}
+
+html[data-admin-theme="dark"] .day-cell:hover:not(:disabled) {
+  border-color: rgba(212, 175, 55, 0.6);
+  background: rgba(212, 175, 55, 0.14);
+}
+
+html[data-admin-theme="dark"] .day-cell.booked {
+  border-color: rgba(248, 113, 113, 0.32);
+  background: rgba(248, 113, 113, 0.14);
+  color: #fca5a5;
+}
+
+html[data-admin-theme="dark"] .day-cell.start,
+html[data-admin-theme="dark"] .day-cell.end {
+  border-color: rgba(212, 175, 55, 0.62) !important;
+  background: rgba(212, 175, 55, 0.28) !important;
+  color: #fefce8 !important;
+}
+
+html[data-admin-theme="dark"] .day-cell.inrange {
+  border-color: rgba(212, 175, 55, 0.34);
+  background: rgba(212, 175, 55, 0.16);
+}
+
+html[data-admin-theme="dark"] .calendar-legend {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .selected-period-card {
+  border-color: #334155;
+  background: linear-gradient(180deg, #0f172a 0%, #0b1220 100%);
+  box-shadow: none;
+}
+
+html[data-admin-theme="dark"] .selected-period-label {
+  color: #94a3b8;
+}
+
+html[data-admin-theme="dark"] .selected-period-value {
+  color: #f8fafc;
+}
+
+html[data-admin-theme="dark"] .selected-period-hint {
+  color: #94a3b8;
 }
 </style>
